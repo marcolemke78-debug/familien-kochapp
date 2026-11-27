@@ -1,13 +1,13 @@
 // Filter und Suche für die Rezeptliste (Spec 03).
 // Die Filter stehen in der URL (?mahlzeit=abend,backen&merkmal=schnell&geraet=tm6&q=nudel),
 // damit Zurück-Taste und Lesezeichen funktionieren. Nutzertext kommt nur als gebundener Parameter ins SQL.
-import { DEVICES, MEALS, TRAITS, type Device, type Tag } from "./recipe-meta";
+import { DEVICES, MEALS, NO_DEVICE, TRAITS, type DeviceFilter, type Tag } from "./recipe-meta";
 
 // nutrition: Spec 07, wird nicht in SQL gefiltert, sondern nach der Berechnung in der Rezeptliste
 export const NUTRITION_FILTERS = [{ value: "lowcarb", label: "Low Carb" }] as const;
 export type NutritionFilter = (typeof NUTRITION_FILTERS)[number]["value"];
 
-export type Filters = { meals: Tag[]; traits: Tag[]; devices: Device[]; nutrition: NutritionFilter[]; q: string };
+export type Filters = { meals: Tag[]; traits: Tag[]; devices: DeviceFilter[]; nutrition: NutritionFilter[]; q: string };
 type ListKey = "meals" | "traits" | "devices" | "nutrition";
 
 export const EMPTY_FILTERS: Filters = { meals: [], traits: [], devices: [], nutrition: [], q: "" };
@@ -16,7 +16,7 @@ export const EMPTY_FILTERS: Filters = { meals: [], traits: [], devices: [], nutr
 const GROUPS: Record<ListKey, { param: string; allowed: readonly string[] }> = {
   meals: { param: "mahlzeit", allowed: MEALS.map((m) => m.value) },
   traits: { param: "merkmal", allowed: TRAITS.map((t) => t.value) },
-  devices: { param: "geraet", allowed: DEVICES.map((d) => d.value) },
+  devices: { param: "geraet", allowed: [...DEVICES.map((d) => d.value), NO_DEVICE.value] },
   nutrition: { param: "naehrwert", allowed: NUTRITION_FILTERS.map((n) => n.value) },
 };
 
@@ -35,7 +35,7 @@ export function parseFilters(sp: SearchParams): Filters {
   return {
     meals: list(sp[GROUPS.meals.param], GROUPS.meals.allowed) as Tag[],
     traits: list(sp[GROUPS.traits.param], GROUPS.traits.allowed) as Tag[],
-    devices: list(sp[GROUPS.devices.param], GROUPS.devices.allowed) as Device[],
+    devices: list(sp[GROUPS.devices.param], GROUPS.devices.allowed) as DeviceFilter[],
     nutrition: list(sp[GROUPS.nutrition.param], GROUPS.nutrition.allowed) as NutritionFilter[],
     q: first(sp.q).trim().slice(0, 100),
   };
@@ -65,10 +65,17 @@ export function buildFilterSql(f: Filters): { where: string; params: string[] } 
     params.push(...tags);
   }
   if (f.devices.length > 0) {
-    conditions.push(
-      `EXISTS (SELECT 1 FROM recipe_devices d WHERE d.recipe_id = r.id AND d.device IN (${placeholders(f.devices.length)}))`,
-    );
-    params.push(...f.devices);
+    // Geräte mit ODER; "ohne" = kein Original-Gerät (KI-Varianten haben converted_at und zählen nicht)
+    const real = f.devices.filter((d) => d !== NO_DEVICE.value);
+    const parts: string[] = [];
+    if (real.length > 0) {
+      parts.push(`EXISTS (SELECT 1 FROM recipe_devices d WHERE d.recipe_id = r.id AND d.device IN (${placeholders(real.length)}))`);
+      params.push(...real);
+    }
+    if (real.length < f.devices.length) {
+      parts.push(`NOT EXISTS (SELECT 1 FROM recipe_devices d WHERE d.recipe_id = r.id AND d.converted_at IS NULL)`);
+    }
+    conditions.push(parts.length > 1 ? `(${parts.join(" OR ")})` : parts[0]);
   }
   if (f.q) {
     // SQLite ignoriert Groß/klein nur bei a–z. Für Umlaute ("Öl" vs. "öl") beide Varianten suchen.

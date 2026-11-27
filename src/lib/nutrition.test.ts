@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySubstitutions, computeNutrition, ingredientGrams, isLowCarb, rankCandidates, searchFragments, unitKey, type NutritionMapping } from "./nutrition";
+import { applySubstitutions, computeNutrition, dailyPercent, ingredientGrams, isLowCarb, MICROS, rankCandidates, searchFragments, unitKey, type NutritionMapping } from "./nutrition";
 import type { Ingredient } from "./ingredients";
 
 // Nur erfundene Lebensmittel (siehe CLAUDE.md, Datenschutz)
@@ -85,9 +85,9 @@ describe("computeNutrition", () => {
 describe("isLowCarb", () => {
   it("nur vollständige Rezepte mit höchstens 20 g Kohlenhydraten pro Portion", () => {
     const values = { kcal: 0, protein: 0, fat: 0, carbs: 20, sugar: 0 };
-    expect(isLowCarb({ perServing: values, missing: [], complete: true, mapped: 1 })).toBe(true);
-    expect(isLowCarb({ perServing: { ...values, carbs: 20.1 }, missing: [], complete: true, mapped: 1 })).toBe(false);
-    expect(isLowCarb({ perServing: { ...values, carbs: 5 }, missing: ["Zorbel"], complete: false, mapped: 1 })).toBe(false);
+    expect(isLowCarb({ perServing: values, micros: null, missing: [], complete: true, mapped: 1 })).toBe(true);
+    expect(isLowCarb({ perServing: { ...values, carbs: 20.1 }, micros: null, missing: [], complete: true, mapped: 1 })).toBe(false);
+    expect(isLowCarb({ perServing: { ...values, carbs: 5 }, micros: null, missing: ["Zorbel"], complete: false, mapped: 1 })).toBe(false);
   });
 });
 
@@ -165,5 +165,49 @@ describe("applySubstitutions", () => {
     const { ingredients, replaced } = applySubstitutions([ing(1, null, "Zorbel"), ing(2, null, "Zorbel")], [sub("zorbel", "Plimme")]);
     expect(ingredients.map((i) => i.name)).toEqual(["Plimme", "Plimme"]);
     expect(replaced).toHaveLength(1);
+  });
+});
+
+describe("Mikronährwerte (Spec 11)", () => {
+  const micros = { fiber: 4, magnesium: 50, calcium: 100, iron: 2, potassium: 300, vitaminC: 10, folate: 40, vitaminB12: 0.5 }; // je 100 g
+
+  it("summiert die 8 Werte pro Portion wie die Makros", () => {
+    const mappings = new Map([
+      ["zorbel", mapping({ food: { ...food, micros } })],
+      ["plimm", mapping({ grams: { "": 100 }, food: { ...food, micros } })],
+    ]);
+    const result = computeNutrition([ing(200, "g", "Zorbel"), ing(2, null, "Plimm")], mappings, 4);
+    // 400 g gesamt → 4 × Wert je 100 g, geteilt durch 4 Portionen = Wert je 100 g
+    expect(result.micros).toEqual(micros);
+  });
+
+  it("null, wenn ein gezählter Eintrag noch keine Mikro-Werte hat (vor dem Import)", () => {
+    const mappings = new Map([
+      ["zorbel", mapping({ food: { ...food, micros } })],
+      ["plimm", mapping({ grams: { "": 100 } })],
+    ]);
+    expect(computeNutrition([ing(200, "g", "Zorbel"), ing(2, null, "Plimm")], mappings, 2).micros).toBeNull();
+  });
+
+  it("nicht mitrechnen und fehlende Zutaten stören die Mikros nicht", () => {
+    const mappings = new Map([
+      ["zorbel", mapping({ food: { ...food, micros } })],
+      ["quimbe", mapping({ blsCode: null, skip: true, food: null })],
+    ]);
+    const result = computeNutrition([ing(100, "g", "Zorbel"), ing(1, null, "Quimbe"), ing(1, null, "Glumpf")], mappings, 1);
+    expect(result.micros).toEqual(micros);
+    expect(result.complete).toBe(false);
+  });
+
+  it("ohne gezählte Zutat keine Mikros", () => {
+    expect(computeNutrition([], new Map(), 2).micros).toBeNull();
+  });
+
+  it("dailyPercent: Anteil am DGE-Referenzwert, gerundet", () => {
+    expect(MICROS.map((m) => m.key)).toEqual(["fiber", "magnesium", "calcium", "iron", "potassium", "vitaminC", "folate", "vitaminB12"]);
+    expect(dailyPercent("magnesium", 35)).toBe(10); // 350 mg
+    expect(dailyPercent("iron", 8)).toBe(50); // 16 mg
+    expect(dailyPercent("vitaminB12", 1)).toBe(25); // 4 µg
+    expect(dailyPercent("fiber", 7.4)).toBe(25); // 30 g
   });
 });

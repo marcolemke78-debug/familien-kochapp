@@ -1,6 +1,6 @@
-import { BadgeCheck, CookingPot, Fan, Sparkles } from "lucide-react";
+import { BadgeCheck, CookingPot, Fan, Flame, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DEVICE_STATUS, deviceShort, type Device, type DeviceStatus } from "@/lib/recipe-meta";
+import { DEVICE_STATUS, NO_DEVICE, deviceShort, type Device, type DeviceStatus } from "@/lib/recipe-meta";
 
 const ICONS = { tm6: CookingPot, airfryer: Fan } as const;
 
@@ -36,6 +36,18 @@ export function DeviceBadge({ device, status, showStatus = false, className }: D
           {DEVICE_STATUS[status]}
         </span>
       )}
+    </span>
+  );
+}
+
+const PILL = "inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1 text-sm font-semibold text-foreground shadow-float backdrop-blur-sm";
+
+// Spec 11: Rezept braucht weder TM6 noch Heißluftfritteuse
+export function NoDeviceBadge({ className }: { className?: string }) {
+  return (
+    <span className={cn(PILL, className)}>
+      <Flame className="size-4 text-primary" aria-hidden />
+      {NO_DEVICE.short}
     </span>
   );
 }

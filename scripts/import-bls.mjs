@@ -12,7 +12,25 @@ import ExcelJS from "exceljs";
 
 const OUT = ".wrangler/bls_foods.sql";
 // Spalten werden über den Kürzel am Anfang der Überschrift gefunden, nicht über die Position
-const COLUMNS = { code: "BLS Code", name: "Lebensmittelbezeichnung", kcal: "ENERCC ", protein: "PROT625 ", fat: "FAT ", carbs: "CHO ", sugar: "SUGAR " };
+// Spec 11: dazu 8 Mikronährwerte (Leerzeichen nach dem Kürzel, damit "FOL " nicht "FOLFD" trifft)
+const COLUMNS = {
+  code: "BLS Code",
+  name: "Lebensmittelbezeichnung",
+  kcal: "ENERCC ",
+  protein: "PROT625 ",
+  fat: "FAT ",
+  carbs: "CHO ",
+  sugar: "SUGAR ",
+  fiber: "FIBT ",
+  magnesium: "MG ",
+  calcium: "CA ",
+  iron: "FE ",
+  potassium: "K ",
+  vitamin_c: "VITC ",
+  folate: "FOL ",
+  vitamin_b12: "VITB12 ",
+};
+const NUMBERS = ["kcal", "protein", "fat", "carbs", "sugar", "fiber", "magnesium", "calcium", "iron", "potassium", "vitamin_c", "folate", "vitamin_b12"];
 
 const file = process.argv[2];
 if (!file) {
@@ -49,7 +67,7 @@ const rows = [];
 sheet.eachRow((row, n) => {
   if (n === 1) return;
   const v = row.values;
-  const values = ["kcal", "protein", "fat", "carbs", "sugar"].map((k) => toNumber(v[index[k]]));
+  const values = NUMBERS.map((k) => toNumber(v[index[k]]));
   rows.push(`(${sql(v[index.code])}, ${sql(v[index.name])}, ${sql(searchText(v[index.name]))}, ${values.join(", ")})`);
 });
 
@@ -57,7 +75,10 @@ sheet.eachRow((row, n) => {
 // Upsert statt DELETE: ingredient_nutrition verweist per Fremdschlüssel auf bls_foods
 const lines = [];
 for (let i = 0; i < rows.length; i += 200) {
-  lines.push(`INSERT INTO bls_foods (code, name, search, kcal, protein, fat, carbs, sugar) VALUES\n${rows.slice(i, i + 200).join(",\n")}\nON CONFLICT (code) DO UPDATE SET name = excluded.name, search = excluded.search, kcal = excluded.kcal, protein = excluded.protein, fat = excluded.fat, carbs = excluded.carbs, sugar = excluded.sugar;`);
+  lines.push(
+    `INSERT INTO bls_foods (code, name, search, ${NUMBERS.join(", ")}) VALUES\n${rows.slice(i, i + 200).join(",\n")}\n` +
+      `ON CONFLICT (code) DO UPDATE SET name = excluded.name, search = excluded.search, ${NUMBERS.map((k) => `${k} = excluded.${k}`).join(", ")};`,
+  );
 }
 mkdirSync(".wrangler", { recursive: true });
 writeFileSync(OUT, lines.join("\n") + "\n");

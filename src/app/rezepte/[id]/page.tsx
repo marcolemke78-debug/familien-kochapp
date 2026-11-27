@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, Pencil, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getCombo, getRecipe, getVariantSteps } from "@/lib/recipes";
-import { DEVICES, tagLabel } from "@/lib/recipe-meta";
+import { DEVICES, cooksWithoutDevice, tagLabel } from "@/lib/recipe-meta";
 import { formatSettings } from "@/lib/convert";
 import { DeviceConverter } from "@/components/device-converter";
 import { ComboConverter } from "@/components/combo-converter";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { parseRecipeId } from "@/lib/recipe-input";
 import { NoAccess } from "@/components/no-access";
 import { RecipePhoto } from "@/components/recipe-photo";
-import { DeviceBadge } from "@/components/device-badge";
+import { DeviceBadge, NoDeviceBadge } from "@/components/device-badge";
 import { ScaledIngredients } from "@/components/scaled-ingredients";
 import { checkIngredient, ingredientKey, markIngredients } from "@/lib/allergens";
 import { formatIngredient } from "@/lib/ingredients";
@@ -112,6 +112,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{recipe.title}</h1>
         {recipe.description && <p className="max-w-2xl text-lg whitespace-pre-line text-muted-foreground">{recipe.description}</p>}
         <div className="flex flex-wrap items-center gap-2">
+          {cooksWithoutDevice(recipe.devices) && <NoDeviceBadge className="shadow-none" />}
           {recipe.prepMinutes !== null && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm font-medium">
               <Clock className="size-4" aria-hidden />

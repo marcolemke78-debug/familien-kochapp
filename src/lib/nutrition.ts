@@ -5,15 +5,40 @@ import { parseIngredientLine, type Ingredient } from "./ingredients";
 
 export type NutrientValues = { kcal: number; protein: number; fat: number; carbs: number; sugar: number };
 
+// Spec 11: Mikronährwerte aus dem BLS 4.0. ref = DGE-Referenzwert pro Tag, Erwachsene 25–<51 J.
+// (dge.de/wissenschaft/referenzwerte, gelesen 27.11.2026); unterscheiden sich Frauen und Männer, gilt der höhere Wert.
+export const MICROS = [
+  { key: "fiber", label: "Ballaststoffe", unit: "g", ref: 30 },
+  { key: "magnesium", label: "Magnesium", unit: "mg", ref: 350 },
+  { key: "calcium", label: "Calcium", unit: "mg", ref: 1000 },
+  { key: "iron", label: "Eisen", unit: "mg", ref: 16 },
+  { key: "potassium", label: "Kalium", unit: "mg", ref: 4000 },
+  { key: "vitaminC", label: "Vitamin C", unit: "mg", ref: 110 },
+  { key: "folate", label: "Folat", unit: "µg", ref: 300 },
+  { key: "vitaminB12", label: "Vitamin B12", unit: "µg", ref: 4 },
+] as const;
+export type MicroKey = (typeof MICROS)[number]["key"];
+export type MicroValues = Record<MicroKey, number>;
+
+/** Anteil am DGE-Referenzwert pro Tag in Prozent, ganzzahlig gerundet */
+export function dailyPercent(key: MicroKey, value: number): number {
+  const ref = MICROS.find((m) => m.key === key)!.ref;
+  return Math.round((value / ref) * 100);
+}
+
+// Werte je 100 g. micros fehlt (null), solange der BLS-Import ohne Mikro-Spalten lief.
+export type FoodValues = NutrientValues & { micros?: MicroValues | null };
+
 export type NutritionMapping = {
   blsCode: string | null;
   skip: boolean; // "nicht mitrechnen" (Wasser, Salz nach Geschmack)
   grams: Record<string, number>; // Gramm je Einheit, Schlüssel aus unitKey()
-  food: NutrientValues | null; // Werte je 100 g des BLS-Eintrags
+  food: FoodValues | null; // Werte je 100 g des BLS-Eintrags
 };
 
 export type NutritionResult = {
   perServing: NutrientValues;
+  micros: MicroValues | null; // pro Portion; null, wenn ein gezählter Eintrag keine Mikro-Werte hat
   missing: string[]; // Zutaten, die (noch) nicht gerechnet werden können
   complete: boolean;
   mapped: number; // Zutaten mit gespeicherter Zuordnung
@@ -49,6 +74,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export function computeNutrition(ingredients: Ingredient[], mappings: Map<string, NutritionMapping>, servings: number): NutritionResult {
   const total: NutrientValues = { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0 };
+  const microTotal = Object.fromEntries(MICROS.map((m) => [m.key, 0])) as MicroValues;
+  let microsKnown = true;
+  let summed = 0;
   const missing: string[] = [];
   let mapped = 0;
   let counted = 0;
@@ -64,10 +92,16 @@ export function computeNutrition(ingredients: Ingredient[], mappings: Map<string
       continue;
     }
     for (const n of NUTRIENTS) total[n] += (m.food[n] * g) / 100;
+    summed++;
+    const micros = m.food.micros;
+    if (!micros) microsKnown = false;
+    else for (const { key } of MICROS) microTotal[key] += (micros[key] * g) / 100;
   }
   const portions = servings > 0 ? servings : 1;
   const perServing = Object.fromEntries(NUTRIENTS.map((n) => [n, round1(total[n] / portions)])) as NutrientValues;
-  return { perServing, missing, complete: counted > 0 && missing.length === 0, mapped };
+  const micros =
+    microsKnown && summed > 0 ? (Object.fromEntries(MICROS.map(({ key }) => [key, round1(microTotal[key] / portions)])) as MicroValues) : null;
+  return { perServing, micros, missing, complete: counted > 0 && missing.length === 0, mapped };
 }
 
 /**

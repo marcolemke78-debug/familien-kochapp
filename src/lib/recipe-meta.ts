@@ -23,6 +23,15 @@ export const DEVICES = [
 ] as const;
 export type Device = (typeof DEVICES)[number]["value"];
 
+// Spec 11: Rezept ohne Original-Geräteangabe = geht auf Herd und im Backofen. Filterwert "ohne" in der Geräte-Gruppe.
+export const NO_DEVICE = { value: "ohne", short: "Herd & Ofen" } as const;
+export type DeviceFilter = Device | typeof NO_DEVICE.value;
+
+/** true, wenn das Original kein Gerät braucht. KI-Varianten (convertedAt gesetzt) zählen nicht. */
+export function cooksWithoutDevice(devices: { convertedAt: string | null }[]): boolean {
+  return !devices.some((d) => d.convertedAt === null);
+}
+
 export const DEVICE_STATUS = {
   original: "Originalrezept",
   ki: "von KI umgerechnet",

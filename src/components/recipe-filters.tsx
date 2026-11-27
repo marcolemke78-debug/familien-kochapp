@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Form from "next/form";
 import { Search, X } from "lucide-react";
-import { DEVICES, MEALS, TRAITS } from "@/lib/recipe-meta";
+import { DEVICES, MEALS, NO_DEVICE, TRAITS } from "@/lib/recipe-meta";
 import { NUTRITION_FILTERS, filterHref, hasFilters, type Filters } from "@/lib/recipe-query";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const CHIPS: ChipDef[] = [
   ...MEALS.map((m) => ({ key: "meals" as const, value: m.value, label: m.label })),
   ...TRAITS.map((t) => ({ key: "traits" as const, value: t.value, label: t.label })),
   ...DEVICES.map((d) => ({ key: "devices" as const, value: d.value, label: d.short })),
+  { key: "devices", value: NO_DEVICE.value, label: NO_DEVICE.short },
   ...NUTRITION_FILTERS.map((n) => ({ key: "nutrition" as const, value: n.value, label: n.label })),
 ];
 

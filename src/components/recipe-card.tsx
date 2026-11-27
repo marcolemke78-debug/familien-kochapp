@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CircleCheck, Clock, OctagonAlert, Replace, TriangleAlert, Users } from "lucide-react";
 import { RecipePhoto } from "@/components/recipe-photo";
-import { DeviceBadge } from "@/components/device-badge";
+import { DeviceBadge, NoDeviceBadge } from "@/components/device-badge";
+import { cooksWithoutDevice } from "@/lib/recipe-meta";
 import type { RecipeSummary } from "@/lib/recipes";
 import type { Suitability } from "@/lib/allergens";
 import { cn } from "@/lib/utils";
@@ -31,13 +32,12 @@ export function RecipeCard({ recipe, priority, suitability }: RecipeCardProps) {
           priority={priority}
           className="aspect-[4/3] w-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
-        {recipe.devices.length > 0 && (
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            {recipe.devices.map((d) => (
-              <DeviceBadge key={d.device} device={d.device} status={d.status} />
-            ))}
-          </div>
-        )}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          {cooksWithoutDevice(recipe.devices) && <NoDeviceBadge />}
+          {recipe.devices.map((d) => (
+            <DeviceBadge key={d.device} device={d.device} status={d.status} />
+          ))}
+        </div>
       </div>
       <div className="space-y-1 px-1">
         <h2 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight transition-colors duration-150 group-hover:text-primary">

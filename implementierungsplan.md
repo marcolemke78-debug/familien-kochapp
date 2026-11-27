@@ -23,3 +23,4 @@ Arbeitspaket-Tabelle. Wird in Phase 3 befüllt (eine Zeile pro Feature-Spec).
 | 08 | Einkaufsliste über Bring | `specs/08-bring.md` | 02 | ✅ |
 | 09 | Wochenplan | `specs/09-wochenplan.md` | 02, 08 | ⏸ zurückgestellt |
 | 10 | TM6 und Heißluft zusammen | `specs/10-geraete-kombi.md` | 05 | ✅ |
+| 11 | „Herd & Ofen“ und Mikronährwerte | `specs/11-herd-mikros.md` | 05, 07 | 🚧 |

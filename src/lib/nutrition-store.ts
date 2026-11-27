@@ -1,16 +1,43 @@
 // Datenzugriff auf D1 für Nährwerte (Spec 07): BLS-Suche und Zuordnungen je Zutatenname.
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Ingredient } from "./ingredients";
-import { rankCandidates, searchFragments, type BlsRow, type NutrientValues, type NutritionMapping } from "./nutrition";
+import { rankCandidates, searchFragments, type BlsRow, type MicroValues, type NutrientValues, type NutritionMapping } from "./nutrition";
 
 async function db() {
   const { env } = await getCloudflareContext({ async: true });
   return env.DB;
 }
 
+type MicroColumns = {
+  fiber: number | null;
+  magnesium: number | null;
+  calcium: number | null;
+  iron: number | null;
+  potassium: number | null;
+  vitamin_c: number | null;
+  folate: number | null;
+  vitamin_b12: number | null;
+};
+
 type MappingRow = { ingredient_key: string; bls_code: string | null; skip: number; grams: string; bls_name: string | null } & {
   [K in keyof NutrientValues]: number | null;
-};
+} & MicroColumns;
+
+// Spec 11: Mikro-Werte nur, wenn der Import sie geliefert hat (sonst null → Abschnitt wird nicht gezeigt)
+function microsOf(r: MicroColumns): MicroValues | null {
+  const values = [r.fiber, r.magnesium, r.calcium, r.iron, r.potassium, r.vitamin_c, r.folate, r.vitamin_b12];
+  if (values.some((v) => v === null)) return null;
+  return {
+    fiber: r.fiber!,
+    magnesium: r.magnesium!,
+    calcium: r.calcium!,
+    iron: r.iron!,
+    potassium: r.potassium!,
+    vitaminC: r.vitamin_c!,
+    folate: r.folate!,
+    vitaminB12: r.vitamin_b12!,
+  };
+}
 
 export type StoredMapping = NutritionMapping & { blsName: string | null };
 
@@ -18,7 +45,8 @@ export type StoredMapping = NutritionMapping & { blsName: string | null };
 export async function listMappings(): Promise<Map<string, StoredMapping>> {
   const { results } = await (await db())
     .prepare(
-      `SELECT n.ingredient_key, n.bls_code, n.skip, n.grams, f.name AS bls_name, f.kcal, f.protein, f.fat, f.carbs, f.sugar
+      `SELECT n.ingredient_key, n.bls_code, n.skip, n.grams, f.name AS bls_name, f.kcal, f.protein, f.fat, f.carbs, f.sugar,
+              f.fiber, f.magnesium, f.calcium, f.iron, f.potassium, f.vitamin_c, f.folate, f.vitamin_b12
        FROM ingredient_nutrition n LEFT JOIN bls_foods f ON f.code = n.bls_code`,
     )
     .all<MappingRow>();
@@ -30,7 +58,10 @@ export async function listMappings(): Promise<Map<string, StoredMapping>> {
         blsName: r.bls_name,
         skip: r.skip === 1,
         grams: JSON.parse(r.grams) as Record<string, number>,
-        food: r.kcal === null ? null : { kcal: r.kcal, protein: r.protein ?? 0, fat: r.fat ?? 0, carbs: r.carbs ?? 0, sugar: r.sugar ?? 0 },
+        food:
+          r.kcal === null
+            ? null
+            : { kcal: r.kcal, protein: r.protein ?? 0, fat: r.fat ?? 0, carbs: r.carbs ?? 0, sugar: r.sugar ?? 0, micros: microsOf(r) },
       },
     ]),
   );

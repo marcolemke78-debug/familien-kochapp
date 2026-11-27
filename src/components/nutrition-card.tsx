@@ -1,7 +1,7 @@
 // Spec 07: Nährwerte pro Portion auf der Rezeptseite. Server Component, rechnet frisch aus Zutaten + Zuordnungen.
-import { Info } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { NutritionSheet } from "@/components/nutrition-sheet";
-import { LOW_CARB_MAX_CARBS, type NutritionResult } from "@/lib/nutrition";
+import { LOW_CARB_MAX_CARBS, MICROS, dailyPercent, type MicroValues, type NutritionResult } from "@/lib/nutrition";
 
 const fmt = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: n < 10 ? 1 : 0 });
 
@@ -55,6 +55,7 @@ export function NutritionCard({
           </div>
         ))}
       </dl>
+      {result.micros && <MicroDetails micros={result.micros} complete={result.complete} />}
       {replaced.length > 0 && (
         <p className="text-sm text-muted-foreground">Mit Ersatz gerechnet: {replaced.map((r) => `${r.from} → ${r.to}`).join(", ")}</p>
       )}
@@ -67,5 +68,42 @@ export function NutritionCard({
       <NutritionSheet recipeId={recipeId} label={result.complete ? "Zuordnung ändern" : "Fehlende Zutaten zuordnen"} />
       <p className="text-xs text-muted-foreground">Quelle: Max Rubner-Institut, Bundeslebensmittelschlüssel (BLS) 4.0, CC BY 4.0. Werte sind Richtwerte.</p>
     </section>
+  );
+}
+
+// Spec 11: aufklappbar ohne JavaScript (<details>), Balken = Anteil am DGE-Referenzwert pro Tag
+function MicroDetails({ micros, complete }: { micros: MicroValues; complete: boolean }) {
+  return (
+    <details className="group rounded-2xl border border-border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 font-medium transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        Mehr Nährwerte
+        <ChevronDown className="size-5 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-3 px-4 pt-1 pb-4">
+        <ul className="space-y-3">
+          {MICROS.map((m) => {
+            const value = micros[m.key];
+            const percent = dailyPercent(m.key, value);
+            return (
+              <li key={m.key} className="space-y-1">
+                <div className="flex justify-between gap-2 tabular-nums">
+                  <span>{m.label}</span>
+                  <span className="font-medium">
+                    {complete ? "" : "mind. "}
+                    {fmt(value)} {m.unit} <span className="text-muted-foreground">· {percent} %</span>
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(percent, 100)}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted-foreground">
+          % = Anteil am Tagesbedarf laut DGE-Referenzwerten für Erwachsene (25–50 Jahre); unterscheiden sich Frauen und Männer, gilt der höhere Wert.
+        </p>
+      </div>
+    </details>
   );
 }

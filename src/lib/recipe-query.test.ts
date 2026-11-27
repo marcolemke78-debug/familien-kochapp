@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseFilters, buildFilterSql, filterHref, hasFilters, EMPTY_FILTERS } from "./recipe-query";
+import { cooksWithoutDevice } from "./recipe-meta";
 
 describe("parseFilters", () => {
   it("liest Mahlzeit, Merkmal, Gerät und Suchtext aus der URL", () => {
@@ -67,5 +68,29 @@ describe("filterHref", () => {
     expect(hasFilters(EMPTY_FILTERS)).toBe(false);
     expect(hasFilters({ ...EMPTY_FILTERS, q: "x" })).toBe(true);
     expect(hasFilters({ ...EMPTY_FILTERS, nutrition: ["lowcarb"] })).toBe(true);
+  });
+});
+
+describe("Herd & Ofen (Spec 11)", () => {
+  it("liest geraet=ohne aus der URL", () => {
+    expect(parseFilters({ geraet: "ohne,tm6" }).devices).toEqual(["ohne", "tm6"]);
+  });
+
+  it("filtert Rezepte ohne Original-Gerät, KI-Varianten zählen nicht als Gerät", () => {
+    const { where, params } = buildFilterSql({ ...EMPTY_FILTERS, devices: ["ohne"] });
+    expect(where).toContain("NOT EXISTS (SELECT 1 FROM recipe_devices d WHERE d.recipe_id = r.id AND d.converted_at IS NULL)");
+    expect(params).toEqual([]);
+  });
+
+  it("verknüpft ohne Gerät und TM6 mit ODER", () => {
+    const { where, params } = buildFilterSql({ ...EMPTY_FILTERS, devices: ["ohne", "tm6"] });
+    expect(where).toMatch(/\(EXISTS .* OR NOT EXISTS .*\)/);
+    expect(params).toEqual(["tm6"]);
+  });
+
+  it("cooksWithoutDevice: nur Rezepte ohne Original-Geräteangabe", () => {
+    expect(cooksWithoutDevice([])).toBe(true);
+    expect(cooksWithoutDevice([{ convertedAt: "2026-11-27 10:00:00" }])).toBe(true); // nur KI-Variante
+    expect(cooksWithoutDevice([{ convertedAt: null }])).toBe(false);
   });
 });
