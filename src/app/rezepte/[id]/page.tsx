@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, Pencil, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, MessageCircleQuestion, Pencil, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getCombo, getRecipe, getVariantSteps } from "@/lib/recipes";
 import { DEVICES, cooksWithoutDevice, tagLabel } from "@/lib/recipe-meta";
@@ -25,6 +25,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { NutritionCard } from "@/components/nutrition-card";
 import { applySubstitutions, computeNutrition } from "@/lib/nutrition";
 import { listMappings } from "@/lib/nutrition-store";
+import { listNotes } from "@/lib/note-store";
+import { allergenWarnings } from "@/lib/ask";
+import { AllergenHint, AskRecipe } from "@/components/ask-recipe";
+import { DeleteNoteButton } from "@/components/delete-note-button";
 
 export const metadata: Metadata = { title: "Rezept · Familienkochbuch" };
 
@@ -49,11 +53,12 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const convertedAt = showCombo ? combo.convertedAt : active?.convertedAt;
   const originalChanged = !!convertedAt && recipe.updatedAt > convertedAt;
   // Spec 06: Allergie-Markierungen der ganzen Familie
-  const [rules, approved, names, nutritionMappings] = await Promise.all([
+  const [rules, approved, names, nutritionMappings, notes] = await Promise.all([
     listRules(),
     listApprovedSubstitutions(recipe.id),
     listFamilyNames(),
     listMappings(),
+    listNotes(recipe.id),
   ]);
   // Spec 07: Nährwerte frisch aus Zutaten und Zuordnungen, freigegebener Ersatz gilt für den ganzen Topf
   const withSubstitutes = applySubstitutions(recipe.ingredients, approved);
@@ -314,6 +319,38 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         </section>
       </div>
 
+      {/* Spec 12: Fragen an die KI und gespeicherte Notizen. Allergie-Hinweis wird bei jedem Aufruf frisch geprüft. */}
+      <section aria-labelledby="fragen" className="mt-12 space-y-6 border-t border-border pt-8">
+        <h2 id="fragen" className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          <MessageCircleQuestion className="size-6 text-primary" aria-hidden />
+          Fragen und Notizen
+        </h2>
+        {notes.length > 0 && (
+          <ul className="space-y-4">
+            {notes.map((note) => {
+              const warnings = allergenWarnings(note.answer, rules, names);
+              return (
+                <li key={note.id} className="space-y-3 rounded-[1.25rem] border border-border bg-card p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="pt-2 text-lg font-semibold">{note.question}</p>
+                    <DeleteNoteButton recipeId={recipe.id} noteId={note.id} />
+                  </div>
+                  <p className="text-lg leading-relaxed whitespace-pre-line">{note.answer}</p>
+                  {warnings.length > 0 && <AllergenHint warnings={warnings} />}
+                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <Sparkles className="size-4" aria-hidden />
+                    KI-Antwort{note.author ? `, gespeichert von ${note.author}` : ""} am {formatNoteDate(note.createdAt)}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="max-w-2xl">
+          <AskRecipe recipeId={recipe.id} />
+        </div>
+      </section>
+
       {(recipe.sourceNote || (recipe.sourceUrl && hostname)) && (
         <p className="mt-12 border-t border-border pt-6 text-muted-foreground">
           Quelle: {recipe.sourceNote}
@@ -333,4 +370,10 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
       )}
     </article>
   );
+}
+
+// "JJJJ-MM-TT HH:MM:SS" aus SQLite → "TT.MM.JJJJ"
+function formatNoteDate(sqlite: string): string {
+  const [y, m, d] = sqlite.slice(0, 10).split("-");
+  return `${d}.${m}.${y}`;
 }
