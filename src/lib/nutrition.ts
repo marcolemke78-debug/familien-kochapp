@@ -144,15 +144,38 @@ const STOPWORDS = new Set(["mit", "und", "oder", "von", "aus", "fur", "der", "di
 const MIN_FRAGMENT = 4;
 const MIN_SPLIT_LENGTH = 7; // ab dieser Länge auch Wortanfänge/-enden suchen (zusammengesetzte Wörter)
 
-function tokenFragments(token: string): string[] {
-  const out = new Set(termForms(token).filter((f) => f.length >= MIN_FRAGMENT || f === token));
-  if (token.length >= MIN_SPLIT_LENGTH) {
-    for (let len = MIN_FRAGMENT; len < token.length; len++) {
-      out.add(token.slice(0, len)); // Wortanfang ("Dinkel…")
-      out.add(token.slice(-len)); // Wortende = Grundwort ("…mehl")
+// Der BLS schreibt manche Zutat anders als deutsche Rezepte. Nur echte Lücken (geprüft gegen BLS 4.0, 27.11.2026).
+const BLS_SPELLINGS: Record<string, string> = { brokkoli: "broccoli" };
+
+/** Wort plus BLS-Schreibweise, falls abweichend */
+function tokenVariants(token: string): string[] {
+  const variant = BLS_SPELLINGS[token];
+  return variant ? [token, variant] : [token];
+}
+
+// "any" = ganzes Wort (auch mitten in Zusammensetzungen), "part" = Wortanfang/-ende der Zutat ("Dinkel…", "…mehl")
+type Fragment = { text: string; at: "any" | "part" };
+
+function tokenFragments(token: string): Fragment[] {
+  const out = new Map<string, Fragment>();
+  for (const variant of tokenVariants(token)) {
+    for (const f of termForms(variant)) if (f.length >= MIN_FRAGMENT || f === variant) out.set(f, { text: f, at: "any" });
+    if (variant.length >= MIN_SPLIT_LENGTH) {
+      for (let len = MIN_FRAGMENT; len < variant.length; len++) {
+        for (const f of [variant.slice(0, len), variant.slice(-len)]) if (!out.has(f)) out.set(f, { text: f, at: "part" });
+      }
     }
   }
-  return [...out];
+  return [...out.values()];
+}
+
+/**
+ * Ein Wortteil zählt nur, wenn er im BLS-Namen an einer Wortgrenze anliegt (vorne oder hinten):
+ * "zwiebel" passt zu "Speisezwiebel", "koli" aber nicht zu "schokoliert". Getrennt geschriebene Namen ("Hafer Flocken") zählen zusammen.
+ */
+function fragmentMatches(f: Fragment, words: string[], compact: string): boolean {
+  if (f.at === "any") return compact.includes(f.text);
+  return words.some((_, i) => words.slice(i).join("").startsWith(f.text) || words.slice(0, i + 1).join("").endsWith(f.text));
 }
 
 function searchTokens(name: string): string[] {
@@ -161,7 +184,7 @@ function searchTokens(name: string): string[] {
 
 /** Suchbegriffe für die BLS-Suche (SQL LIKE auf bls_foods.search ohne Leerzeichen) */
 export function searchFragments(name: string): string[] {
-  return [...new Set(searchTokens(name).flatMap(tokenFragments))];
+  return [...new Set(searchTokens(name).flatMap((t) => tokenFragments(t).map((f) => f.text)))];
 }
 
 export type BlsRow = { code: string; name: string; search: string };
@@ -171,16 +194,20 @@ export type BlsRow = { code: string; name: string; search: string };
  * bei Gleichstand gewinnt der kürzere, allgemeinere Name. Ohne Treffer fällt ein Eintrag weg.
  */
 export function rankCandidates<T extends BlsRow>(name: string, rows: T[], limit = 20): T[] {
-  const tokens = searchTokens(name).map((t) => ({ t, forms: new Set(termForms(t)), fragments: tokenFragments(t) }));
+  const tokens = searchTokens(name).map((t) => ({ t, forms: new Set(tokenVariants(t).flatMap(termForms)), fragments: tokenFragments(t) }));
   return rows
     .map((row) => {
-      const compact = row.search.replaceAll(" ", ""); // "Hafer Flocken" ↔ "Haferflocken"
-      const firstWord = row.search.split(" ")[0];
+      const words = row.search.split(" ");
+      const compact = words.join(""); // "Hafer Flocken" ↔ "Haferflocken"
+      const firstWord = words[0];
       const head = tokenize(row.name.split(",")[0]).join(""); // Name bis zum ersten Komma, ohne Leerzeichen
       let score = 0;
       for (const { t, forms, fragments } of tokens) {
         // Einzahl/Mehrzahl gilt als ganzes Wort, sonst zählt der Anteil des längsten Wortteils
-        const best = Math.max(0, ...fragments.filter((f) => compact.includes(f)).map((f) => (forms.has(f) ? t.length : f.length)));
+        const best = Math.max(
+          0,
+          ...fragments.filter((f) => fragmentMatches(f, words, compact)).map((f) => (forms.has(f.text) ? t.length : f.text.length)),
+        );
         score += Math.min(best, t.length) / t.length;
         // Der BLS nennt das Grundlebensmittel zuerst: Bonus, wenn der Name damit beginnt ("Milch fettarm" vor "Buttermilch"),
         // noch mehr, wenn das erste Wort bzw. der Teil vor dem Komma genau die Zutat ist ("Hafer Flocken")

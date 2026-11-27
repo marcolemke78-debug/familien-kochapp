@@ -136,6 +136,35 @@ describe("rankCandidates", () => {
   });
 });
 
+describe("Suche: Schreibweisen und Wortteile (Bug Brokkoli, 27.11.2026)", () => {
+  it("sucht bei abweichender BLS-Schreibweise auch nach der BLS-Form", () => {
+    expect(searchFragments("Brokkoli")).toContain("broccoli");
+  });
+
+  it("findet die BLS-Schreibweise und nicht Einträge, in denen nur ein Wortteil mitten im Wort steckt", () => {
+    const rows = [
+      { code: "A", name: "Printen schokoliert", search: "printen schokoliert" },
+      { code: "B", name: "Broccoli roh", search: "broccoli roh" },
+    ];
+    expect(rankCandidates("Brokkoli", rows).map((r) => r.code)).toEqual(["B"]);
+  });
+
+  it("Wortteile zählen nur an einer Wortgrenze, nicht mitten im Wort", () => {
+    const rows = [
+      { code: "A", name: "Glumpkorbsaft", search: "glumpkorbsaft" }, // "korb" mitten im Wort
+      { code: "B", name: "Schplimmer", search: "schplimmer" }, // "plimm" mitten im Wort
+      { code: "C", name: "Glumpkorb", search: "glumpkorb" }, // Wortende
+      { code: "D", name: "Plimmsuppe", search: "plimmsuppe" }, // Wortanfang
+      { code: "E", name: "Glump Korb", search: "glump korb" }, // getrennt geschrieben, Wortende
+      { code: "F", name: "Speiseplimm roh", search: "speiseplimm roh" }, // Wortanfang der Zutat = Wortende im BLS (Zwiebel|würfel ↔ Speise|zwiebel)
+    ];
+    const ranked = rankCandidates("Plimmkorb", rows).map((r) => r.code);
+    expect(ranked).toEqual(expect.arrayContaining(["C", "D", "E", "F"]));
+    expect(ranked).not.toContain("A");
+    expect(ranked).not.toContain("B");
+  });
+});
+
 describe("applySubstitutions", () => {
   const sub = (ingredientKey: string, replacement: string, userId = 1) => ({ ingredientKey, userId, replacement });
 

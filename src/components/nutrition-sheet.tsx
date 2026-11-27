@@ -139,8 +139,9 @@ function RowEditor({ id, row, onChange }: { id: string; row: NutritionRow; onCha
       const hits = await searchBlsAction(query);
       setNoHits(hits.length === 0);
       if (hits.length === 0) return;
-      // Treffer übernehmen, ersten gleich auswählen
-      onChange({ options: hits, code: hits[0].code, skip: false });
+      // Treffer nur anbieten, nicht still auswählen: Ein schlechter erster Treffer ("Printen schokoliert" für Brokkoli)
+      // würde sonst unbemerkt gespeichert. Die Zeile bleibt "offen", bis die Person wählt.
+      onChange({ options: hits, code: null, skip: false });
       setSearching(false);
     });
   }
