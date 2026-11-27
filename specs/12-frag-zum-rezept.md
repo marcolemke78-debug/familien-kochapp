@@ -1,6 +1,6 @@
 # 12 — Frag zum Rezept (mit Notizen)
 
-**Status:** ✅ Fertig (iPhone-Test durch Marco offen)
+**Status:** ✅ Fertig (iPhone-Test durch Marco bestanden, 27.11.2026)
 
 ## Ziel
 
