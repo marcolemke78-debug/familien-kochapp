@@ -52,3 +52,8 @@ Format pro Eintrag:
 - Gemeinsame Claude-Anbindung `src/lib/claude.ts` (Import und Umrechnung), `convert-claude.ts` mit Effort `medium`. Kosten 0,9–1,7 Cent je Umrechnung.
 - Rezeptseite: Knöpfe „Für TM6/Heißluft umrechnen“ und „neu umrechnen“, Vorschau-Editor (Text + Auswahlfelder, Prüfung beim Tippen), Umschalter Original/TM6/Heißluft (`?geraet=`), Hinweis „Original wurde geändert“. Getestete Versionen werden nur nach Bestätigung ersetzt.
 - Badge-Text „KI-Vorschlag“ → „von KI umgerechnet“.
+
+## 2026-11-27 — Spec 12: Frag zum Rezept mit Notizen
+
+- Abschnitt „Fragen und Notizen“ auf jeder Rezeptseite: Frage an Claude (Original-Rezept, Effort medium), Antwort änderbar, als Notiz für die Familie speicherbar und löschbar. Tabelle `recipe_notes` (Migration 0010).
+- Datenschutz wie Spec 06: Das Allergie-Profil geht nicht an Claude, die Antwort wird lokal gegen die Profile geprüft (Hinweis, kein Filter).

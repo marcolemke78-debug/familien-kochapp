@@ -17,7 +17,7 @@ Als Familienmitglied möchte ich direkt in der App eine Frage zu einem Rezept st
 - **Fragen:** Textfeld (3–300 Zeichen) + Knopf „Fragen“. Claude bekommt Titel, Portionen, Zutaten und Schritte des **Originals** plus die Frage. Antwort als Text, kurz, mit Mengen und den geänderten Schritten.
 - **Notiz:** Unter der Antwort „Als Notiz speichern“. Gespeichert werden Frage + Antwort (Text darf vorher geändert werden), wer und wann. Alle Familienmitglieder sehen alle Notizen und dürfen jede löschen (wie beim Bearbeiten von Rezepten, Entscheidung 06.11.).
 - **Datenschutz (Pflicht, wie Spec 06):** Claude bekommt nie das Allergie-Profil, nur Rezept und Frage. Stattdessen wird die Antwort **lokal** mit `checkIngredient(text, null, rules)` gegen die Regeln der Familie geprüft. Treffer → gelber Hinweis „Die Antwort nennt etwas aus einem Allergie-Profil (betrifft …)“. Gespeicherte Notizen werden **beim Anzeigen** geprüft, damit auch später eingetragene Profile greifen.
-- **Kosten:** Opus 5.5, Effort `medium` (mit `low` kam im Test ein Denkfehler bei der TK-Menge), strukturierte Ausgabe `{ answer }`. ≈ 1.000 Token rein + 300–700 raus ≈ 1–2 Cent pro Frage (ADR-003-Preise, wie Spec 05 gemessen), passt ins gemeinsame 5-$-Monatslimit.
+- **Kosten:** Opus 5.5, Effort `medium` (mit `low` kam im Test ein Denkfehler bei der TK-Menge), strukturierte Ausgabe `{ answer }`. geschätzt ≈ 1.000 Token rein + 300–700 raus ≈ 1–2 Cent pro Frage (ADR-003-Preise; nicht gemessen, Spec 05 mit gleichem Effort lag bei 0,9–1,7 Cent), passt ins gemeinsame 5-$-Monatslimit.
 
 ## Out of Scope
 
@@ -43,7 +43,7 @@ Als Familienmitglied möchte ich direkt in der App eine Frage zu einem Rezept st
 - [x] Notiz löschen
 - [x] Allergie-Hinweis an Antwort und an gespeicherten Notizen (lokal geprüft, Profil geht nicht an Claude)
 - [x] Logik per TDD (`ask.ts`: Prompt-Text, Eingabe-Schemas, Allergie-Hinweis), nur erfundene Daten
-- [x] Live: TK-Spinat-Frage am Hirsotto beantwortet
+- [x] Live: Testfrage an einem Live-Rezept beantwortet
 
 ## Validation
 
@@ -53,12 +53,11 @@ Als Familienmitglied möchte ich direkt in der App eine Frage zu einem Rezept st
 
 - `rules/design-system.md`, `DESIGN.md`, `rules/code-conventions.md`, `superpowers:test-driven-development`
 
-## Debrief
-
 ## Debrief (27.11.2026)
 
-- **Live:** Backup `backups/2026-11-27_1911.sql`, Migration 0010, Commit `d642e50`. TK-Spinat-Frage am Hirsotto (Nr. 26) live beantwortet, nicht als Notiz gespeichert (entscheidet Marco).
+- **Live:** Backup `backups/2026-11-27_1911.sql`, Migration 0010, Commit `d642e50`. Testfrage an einem Live-Rezept beantwortet, nicht als Notiz gespeichert (entscheidet Marco). Speichern/Löschen nur lokal getestet.
 - **Lokal getestet** mit erfundenem Rezept und lokaler Test-Regel: Frage, Enter-Taste, Antwort ändern, Speichern, Allergie-Hinweis an Antwort und Notiz, Löschen. Testdaten danach entfernt.
 - **Effort low → medium:** Mit `low` begründete die KI die TK-Menge falsch („schon zusammengefallen, daher gleiche Menge“). Mit `medium` stimmte die Logik.
-- **Grenze:** Die KI-Mengen schwanken zwischen Anfragen (live 400–450 g TK für 500 g frisch, Faustregel eher ca. 250–300 g). Darum „Bitte prüfen“ und Antwort vor dem Speichern änderbar.
+- **Grenze:** Die KI-Mengen schwanken zwischen Anfragen (zwei Anfragen zur selben Ersatz-Frage lieferten deutlich verschiedene Mengen). Darum „Bitte prüfen“ und Antwort vor dem Speichern änderbar.
 - **Dev-Falle:** Erster Seitenaufruf im Dev-Modus ist bis zum Kompilieren nicht interaktiv (Enter erzeugte Zeilenumbruch). Kein Bug, nur warten.
+- **Grenze Allergie-Hinweis:** `checkIngredient` ist für Zutatennamen gebaut. Im Fließtext meldet ein sehr kurzer Begriff Fehlalarme (Probe mit „Ei“: „einen“, „kein“, „Reis“ schlagen an). Für längere Begriffe unkritisch. Falls störend: Stoppwortliste für Fließtext in `allergenWarnings`.
