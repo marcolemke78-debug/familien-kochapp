@@ -1,4 +1,4 @@
-import { BadgeCheck, CookingPot, Fan, Flame, Sparkles } from "lucide-react";
+import { BadgeCheck, CookingPot, Fan, ChefHat, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DEVICE_STATUS, NO_DEVICE, deviceShort, type Device, type DeviceStatus } from "@/lib/recipe-meta";
 
@@ -46,7 +46,7 @@ const PILL = "inline-flex items-center gap-1.5 rounded-full border border-border
 export function NoDeviceBadge({ className }: { className?: string }) {
   return (
     <span className={cn(PILL, className)}>
-      <Flame className="size-4 text-primary" aria-hidden />
+      <ChefHat className="size-4 text-primary" aria-hidden />
       {NO_DEVICE.short}
     </span>
   );
