@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, MessageCircleQuestion, Pencil, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, MessageCircleQuestion, NotebookPen, Pencil, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getCombo, getRecipe, getVariantSteps } from "@/lib/recipes";
 import { DEVICES, cooksWithoutDevice, tagLabel } from "@/lib/recipe-meta";
@@ -195,6 +195,26 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         )}
       >
         <div className="lg:sticky lg:top-24 lg:self-start">
+          {/* Spec 12: Hinweis auf gespeicherte Notizen direkt bei den Zutaten, Tipp springt zur Notiz */}
+          {notes.length > 0 && (
+            <ul aria-label="Notizen zu diesem Rezept" className="mb-4 space-y-2">
+              {notes.map((note) => (
+                <li key={note.id}>
+                  <a
+                    href={`#notiz-${note.id}`}
+                    className="flex min-h-11 items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-medium transition-colors duration-150 ease-out outline-none hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <NotebookPen className="size-4 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="text-muted-foreground">Notiz: </span>
+                      {note.question}
+                    </span>
+                    <ArrowDown className="size-4 shrink-0 text-primary" aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <ScaledIngredients
             ingredients={recipe.ingredients}
             baseServings={recipe.servings}
@@ -330,7 +350,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
             {notes.map((note) => {
               const warnings = allergenWarnings(note.answer, rules, names);
               return (
-                <li key={note.id} className="space-y-3 rounded-[1.25rem] border border-border bg-card p-4 sm:p-5">
+                <li key={note.id} id={`notiz-${note.id}`} className="scroll-mt-24 space-y-3 rounded-[1.25rem] border border-border bg-card p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <p className="pt-2 text-lg font-semibold">{note.question}</p>
                     <DeleteNoteButton recipeId={recipe.id} noteId={note.id} />
