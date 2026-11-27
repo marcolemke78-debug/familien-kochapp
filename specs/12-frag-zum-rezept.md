@@ -1,6 +1,6 @@
 # 12 — Frag zum Rezept (mit Notizen)
 
-**Status:** 🚧 In Arbeit
+**Status:** ✅ Fertig (iPhone-Test durch Marco offen)
 
 ## Ziel
 
@@ -37,13 +37,13 @@ Als Familienmitglied möchte ich direkt in der App eine Frage zu einem Rezept st
 
 ## Akzeptanzkriterien
 
-- [ ] Migration `0010_recipe_notes.sql` (nur `CREATE TABLE`), lokal und remote, Backup vorher
-- [ ] Frage stellen → Antwort erscheint, mit Ladeanzeige und Fehlermeldungen
-- [ ] Antwort als Notiz speichern (vorher änderbar), Notiz erscheint mit Name und Datum
-- [ ] Notiz löschen
-- [ ] Allergie-Hinweis an Antwort und an gespeicherten Notizen (lokal geprüft, Profil geht nicht an Claude)
-- [ ] Logik per TDD (`ask.ts`: Prompt-Text, Eingabe-Schemas, Allergie-Hinweis), nur erfundene Daten
-- [ ] Live: TK-Spinat-Frage am Hirsotto beantwortet
+- [x] Migration `0010_recipe_notes.sql` (nur `CREATE TABLE`), lokal und remote, Backup vorher
+- [x] Frage stellen → Antwort erscheint, mit Ladeanzeige und Fehlermeldungen
+- [x] Antwort als Notiz speichern (vorher änderbar), Notiz erscheint mit Name und Datum
+- [x] Notiz löschen
+- [x] Allergie-Hinweis an Antwort und an gespeicherten Notizen (lokal geprüft, Profil geht nicht an Claude)
+- [x] Logik per TDD (`ask.ts`: Prompt-Text, Eingabe-Schemas, Allergie-Hinweis), nur erfundene Daten
+- [x] Live: TK-Spinat-Frage am Hirsotto beantwortet
 
 ## Validation
 
@@ -55,4 +55,10 @@ Als Familienmitglied möchte ich direkt in der App eine Frage zu einem Rezept st
 
 ## Debrief
 
-<nach dem Bauen>
+## Debrief (27.11.2026)
+
+- **Live:** Backup `backups/2026-11-27_1911.sql`, Migration 0010, Commit `d642e50`. TK-Spinat-Frage am Hirsotto (Nr. 26) live beantwortet, nicht als Notiz gespeichert (entscheidet Marco).
+- **Lokal getestet** mit erfundenem Rezept und lokaler Test-Regel: Frage, Enter-Taste, Antwort ändern, Speichern, Allergie-Hinweis an Antwort und Notiz, Löschen. Testdaten danach entfernt.
+- **Effort low → medium:** Mit `low` begründete die KI die TK-Menge falsch („schon zusammengefallen, daher gleiche Menge“). Mit `medium` stimmte die Logik.
+- **Grenze:** Die KI-Mengen schwanken zwischen Anfragen (live 400–450 g TK für 500 g frisch, Faustregel eher ca. 250–300 g). Darum „Bitte prüfen“ und Antwort vor dem Speichern änderbar.
+- **Dev-Falle:** Erster Seitenaufruf im Dev-Modus ist bis zum Kompilieren nicht interaktiv (Enter erzeugte Zeilenumbruch). Kein Bug, nur warten.
