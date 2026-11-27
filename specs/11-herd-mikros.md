@@ -1,6 +1,6 @@
 # 11 — „Herd & Ofen“ und Mikronährwerte
 
-**Status:** 🚧 In Arbeit
+**Status:** ✅ Fertig (iPhone-Test durch Marco offen)
 
 ## Ziel
 
@@ -35,10 +35,17 @@ Als Familienmitglied möchte ich auf einen Blick sehen, ob ein Rezept TM6, Heiß
 
 - [x] Pille „Herd & Ofen“ auf Karte und Rezeptseite bei Rezepten ohne Original-Gerät
 - [x] Filter „Herd & Ofen“ (auch kombiniert mit TM6/Heißluft)
-- [ ] Migration 0009 + Import, lokal und remote, Backup vorher
+- [x] Migration 0009 + Import, lokal und remote, Backup vorher
 - [x] Rezeptseite: „Mehr Nährwerte“ mit 8 Werten und % Tagesbedarf, Quelle DGE genannt
 - [x] Logik per TDD (`recipe-query`, `nutrition`)
 
 ## Validation
 
 - Tests, Typecheck, Lint, Build; lokal im Browser; Stichprobe 1 Rezept von Hand nachgerechnet; live prüfen
+
+## Debrief (27.11.2026)
+
+- **Live:** Backup `backups/2026-11-27_1733.sql`, Migration 0009, BLS-Upsert remote (7140 Zeilen, 0 leere Mikro-Werte). Live: 21 Rezepte „Herd & Ofen“ + 3 TM6/Heißluft = 24.
+- **Stichprobe:** Testrezept lokal (400 g Broccoli, 2 Portionen) → Magnesium 54 mg = 2 × 27 mg je 100 g, stimmt.
+- **Offen:** „Herd & Ofen“ steht auch an kalten Overnights (brauchen weder Herd noch Ofen). Falls störend: Label auf „Ohne Gerät“ ändern (nur `NO_DEVICE.short`).
+- **Build:** `next build` bricht einmalig mit Next.js-Sicherheitshinweis ab, zweiter Lauf geht durch. Upgrade mit Marco klären, nicht ungefragt.
