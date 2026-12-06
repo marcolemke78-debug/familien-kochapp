@@ -62,7 +62,7 @@ export function PlanSheet({ recipeId, servings }: { recipeId: number; servings: 
             <div className="space-y-4">
               <p role="status" className="flex items-center gap-2 text-lg font-medium">
                 <Check className="size-5 text-primary" aria-hidden />
-                Eingeplant für {formatDay(saved)}.
+                Eingeplant für {formatDay(saved)}
               </p>
               <Link
                 href={`/wochenplan?woche=${weekStart(saved)}`}
