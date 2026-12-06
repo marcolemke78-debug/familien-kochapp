@@ -47,7 +47,15 @@ export function weekDays(start: string): string[] {
 
 /** Heutiges Datum in deutscher Zeit. Der Worker läuft in UTC und hätte montags kurz nach Mitternacht sonst noch Sonntag. */
 export function todayInBerlin(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  // formatToParts statt format: unabhängig davon, wie ein Browser das Datum zusammensetzt
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];

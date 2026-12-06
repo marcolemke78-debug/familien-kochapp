@@ -24,7 +24,8 @@ export default async function WeekPage({ searchParams }: PageProps<"/wochenplan"
   const today = todayInBerlin();
   const requested = (await searchParams).woche;
   const start = typeof requested === "string" && isIsoDate(requested) ? weekStart(requested) : weekStart(today);
-  const [entries, shopping] = await Promise.all([listWeek(start), weekShoppingList(start)]);
+  const entries = await listWeek(start);
+  const shopping = await weekShoppingList(entries);
   const days = weekDays(start).map((date) => ({
     date,
     entries: entries.filter((e) => e.date === date).sort((a, b) => MEAL_ORDER.indexOf(a.meal) - MEAL_ORDER.indexOf(b.meal)),

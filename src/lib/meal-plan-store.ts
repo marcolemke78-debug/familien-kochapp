@@ -3,8 +3,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { EXPORT_MINUTES, newExportToken } from "./bring";
 import { addDays, shoppingList, type PlanMeal } from "./meal-plan";
 import type { Ingredient } from "./ingredients";
-import { getRecipe } from "./recipes";
-import { listApprovedSubstitutions } from "./allergen-store";
+import { listAllergenData } from "./allergen-store";
+import { listIngredientsForNutrition } from "./nutrition-store";
 import { applySubstitutions } from "./nutrition";
 
 export type PlanEntry = {
@@ -13,7 +13,8 @@ export type PlanEntry = {
   meal: PlanMeal;
   recipeId: number | null; // null = Rezept wurde gelöscht
   title: string;
-  servings: number;
+  servings: number; // geplante Portionen
+  baseServings: number | null; // Portionen im Rezept, null = gelöscht
   photoKey: string | null;
 };
 
@@ -28,7 +29,7 @@ export async function listWeek(start: string): Promise<PlanEntry[]> {
     await db()
   )
     .prepare(
-      `SELECT p.id, p.plan_date, p.meal, p.recipe_id, COALESCE(r.title, p.recipe_title) AS title, p.servings, r.photo_key
+      `SELECT p.id, p.plan_date, p.meal, p.recipe_id, COALESCE(r.title, p.recipe_title) AS title, p.servings, r.servings AS base_servings, r.photo_key
        FROM meal_plan p LEFT JOIN recipes r ON r.id = p.recipe_id
        WHERE p.plan_date BETWEEN ?1 AND ?2 ORDER BY p.plan_date`,
     )
@@ -40,6 +41,7 @@ export async function listWeek(start: string): Promise<PlanEntry[]> {
       recipe_id: number | null;
       title: string;
       servings: number;
+      base_servings: number | null;
       photo_key: string | null;
     }>();
   return results.map((r) => ({
@@ -49,6 +51,7 @@ export async function listWeek(start: string): Promise<PlanEntry[]> {
     recipeId: r.recipe_id,
     title: r.title,
     servings: r.servings,
+    baseServings: r.base_servings,
     photoKey: r.photo_key,
   }));
 }
@@ -100,25 +103,22 @@ export async function findWeekExport(token: string): Promise<string | null> {
   return row?.week_start ?? null;
 }
 
-/** Einkaufsliste der Woche mit freigegebenem Ersatz (ein Topf für alle, wie beim einzelnen Rezept). Gelöschte Rezepte fallen weg. */
-export async function weekShoppingList(start: string): Promise<Ingredient[]> {
-  const entries = (await listWeek(start)).filter((e) => e.recipeId !== null);
-  const ids = [...new Set(entries.map((e) => e.recipeId as number))];
-  const recipes = new Map(
-    await Promise.all(
-      ids.map(async (id) => {
-        const [recipe, approved] = await Promise.all([getRecipe(id), listApprovedSubstitutions(id)]);
-        return [
-          id,
-          recipe && { servings: recipe.servings, ingredients: applySubstitutions(recipe.ingredients, approved).ingredients },
-        ] as const;
-      }),
-    ),
-  );
+/**
+ * Einkaufsliste zu den Einträgen einer Woche, mit freigegebenem Ersatz (ein Topf für alle, wie beim einzelnen Rezept).
+ * Gelöschte Rezepte fallen weg. Lädt alle Zutaten gebündelt: feste Zahl an D1-Abfragen, egal wie voll die Woche ist.
+ */
+export async function weekShoppingList(entries: PlanEntry[]): Promise<Ingredient[]> {
+  const planned = entries.filter((e) => e.recipeId !== null && e.baseServings !== null);
+  if (planned.length === 0) return [];
+  const [ingredients, { approved }] = await Promise.all([listIngredientsForNutrition(), listAllergenData()]);
   return shoppingList(
-    entries.flatMap((e) => {
-      const recipe = recipes.get(e.recipeId as number);
-      return recipe ? [{ ingredients: recipe.ingredients, baseServings: recipe.servings, servings: e.servings }] : [];
+    planned.map((e) => {
+      const id = e.recipeId as number;
+      return {
+        ingredients: applySubstitutions(ingredients.get(id) ?? [], approved.get(id) ?? []).ingredients,
+        baseServings: e.baseServings as number,
+        servings: e.servings,
+      };
     }),
   );
 }

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { bringDeeplinkUrl } from "@/lib/bring";
 import { isIsoDate, isPlanMeal, weekStart, type PlanMeal } from "@/lib/meal-plan";
-import { createWeekExport, planRecipe, removeEntry, weekShoppingList } from "@/lib/meal-plan-store";
+import { createWeekExport, listWeek, planRecipe, removeEntry, weekShoppingList } from "@/lib/meal-plan-store";
 
 export type PlanResult = { ok: true } | { ok: false; error: string };
 export type WeekBringResult = { ok: true; url: string } | { ok: false; error: string };
@@ -53,7 +53,8 @@ export async function createWeekBringLink(start: string): Promise<WeekBringResul
   if (!(await getCurrentUser())) return { ok: false, error: NOT_LOGGED_IN };
   if (!isoDate.safeParse(start).success || weekStart(start) !== start) return { ok: false, error: "Ungültige Angabe." };
   try {
-    if ((await weekShoppingList(start)).length === 0) return { ok: false, error: "In dieser Woche ist noch nichts eingeplant." };
+    if ((await weekShoppingList(await listWeek(start))).length === 0)
+      return { ok: false, error: "In dieser Woche ist noch nichts eingeplant." };
     const token = await createWeekExport(start);
     const host = (await headers()).get("host") ?? "";
     const protocol = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https";

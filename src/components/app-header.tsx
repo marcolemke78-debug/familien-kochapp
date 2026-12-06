@@ -14,7 +14,7 @@ export function AppHeader({ userName }: AppHeaderProps) {
           <span className="flex size-10 items-center justify-center rounded-full bg-linear-to-br from-brand to-brand-deep text-primary-foreground shadow-float transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105">
             <ChefHat className="size-5" aria-hidden />
           </span>
-          <span className="text-lg font-semibold tracking-tight text-foreground transition-colors duration-150 group-hover:text-primary">
+          <span className="text-lg font-semibold tracking-tight text-foreground transition-colors duration-150 group-hover:text-primary max-[399px]:sr-only">
             Familienkochbuch
           </span>
         </Link>

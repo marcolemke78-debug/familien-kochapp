@@ -46,5 +46,5 @@ Als Familienmitglied möchte ich Rezepte auf Wochentage und Mahlzeiten legen und
 
 - **Weg:** ADR-006. Ein Platz pro Tag + Mahlzeit (Upsert), gelöschte Rezepte bleiben als „Rezept entfernt“ (`ON DELETE SET NULL` + gemerkter Titel). „Woche zu Bring“ als Sammel-Rezept „Einkauf TT.MM.–TT.MM.“ unter `/bring/<token>`, Mengen vorgerechnet, Bring rechnet nicht um.
 - **Zusammenzählen:** gleiche Zutat (Name wie `ingredientKey`) + gleiche Einheit. Verschiedene Einheiten bleiben eigene Zeilen. Zutat ohne Menge nur einmal, und gar nicht, wenn es sie mit Menge gibt.
-- **Geprüft lokal:** Rechnung (2 Einträge, 4 + 2 Portionen), Löschfall, Upsert, Screenshots 768/1280. 375 px zeigt Chrome headless nicht echt (auch bestehende Seiten abgeschnitten) → iPhone-Test bei Marco.
+- **Geprüft lokal:** Rechnung (2 Einträge, 4 + 2 Portionen), Löschfall, Upsert, Screenshots 768/1280. Bei 375 px (iframe) passte der Header mit drittem Knopf nicht → Schriftzug unter 400 px ausgeblendet. Wochenplan und Einplanen-Sheet bei 375 px nicht gesehen (Headless lädt sie im iframe nicht fertig) → iPhone-Test bei Marco. Zutaten der Woche werden gebündelt geladen (feste Zahl an D1-Abfragen).
 - **Offen:** Ob Bring sehr lange Listen annimmt, ist nicht belegt → mit einer vollen Woche live testen.

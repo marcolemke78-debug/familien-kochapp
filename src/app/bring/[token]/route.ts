@@ -9,7 +9,7 @@ import { listApprovedSubstitutions } from "@/lib/allergen-store";
 import { applySubstitutions } from "@/lib/nutrition";
 import { formatIngredient, type Ingredient } from "@/lib/ingredients";
 import { weekTitle } from "@/lib/meal-plan";
-import { findWeekExport, weekShoppingList } from "@/lib/meal-plan-store";
+import { findWeekExport, listWeek, weekShoppingList } from "@/lib/meal-plan-store";
 
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/bring/[token]">
     // Mengen sind schon auf die geplanten Portionen gerechnet, darum 1 "Portion".
     const start = await findWeekExport(token);
     if (start === null) return notFound();
-    const items = await weekShoppingList(start);
+    const items = await weekShoppingList(await listWeek(start));
     if (items.length === 0) return notFound();
     return page(`Einkauf ${weekTitle(start)}`, 1, items);
   } catch {
