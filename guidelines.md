@@ -87,4 +87,18 @@ Format pro Eintrag: Kontext / Entscheidung / Warum / Alternativen.
 
 ---
 
+## ADR-006 — Wochenplan und „Woche zu Bring“
+
+**Datum:** 06.12.2026
+
+**Kontext:** Spec 09. Bring importiert über den Deeplink immer genau eine Rezeptseite (ADR-005). Eine ganze Woche geht nur als ein Sammel-„Rezept“.
+
+**Entscheidung:** Tabelle `meal_plan` mit `UNIQUE (plan_date, meal)`: Einplanen ist ein Upsert, der letzte Stand gewinnt. Mahlzeiten im Plan: Frühstück, Mittag, Abend, Zwischendurch (eigene Liste, ohne „Kuchen und Backen“). `recipe_id` ist `ON DELETE SET NULL`, dazu wird der Titel beim Einplanen gemerkt, damit ein gelöschtes Rezept als „Rezept entfernt“ stehen bleibt. „Woche zu Bring“ nutzt die neue Tabelle `bring_week_exports` (gleiche 10-Minuten-Token) unter derselben Route `/bring/<token>`, weil nur `/bring/` den Access-Bypass hat. Die App rechnet die Mengen selbst vor (Portionen je Eintrag, freigegebener Ersatz, gleiche Zutat + gleiche Einheit wird addiert, verschiedene Einheiten bleiben getrennt). Bring bekommt `baseQuantity = requestedQuantity = 1` und rechnet nichts mehr um. Wochenstart ist Montag, „heute“ gilt in Europe/Berlin.
+
+**Alternativen:** Spalte in `bring_exports` ergänzen (die ist `recipe_id NOT NULL`, ein Umbau wäre ein Tabellen-Neubau); ein Deeplink je Rezept (mehrere Bring-Dialoge hintereinander); Einheiten umrechnen (g ↔ Bund geht nicht zuverlässig, YAGNI).
+
+**Datenschutz:** Die Export-Seite zeigt nur einen neutralen Titel („Einkauf 07.12.–13.12.“) und die Summenzeilen, keine Rezepttitel, Tage oder Allergien.
+
+---
+
 <!-- Weitere ADRs hier einfügen -->

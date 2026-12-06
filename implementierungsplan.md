@@ -21,7 +21,7 @@ Arbeitspaket-Tabelle. Wird in Phase 3 befüllt (eine Zeile pro Feature-Spec).
 | 06 | Allergien und Ersatz-Zutaten | `specs/06-allergien-ersatz.md` | 02, 04 | ✅ |
 | 07 | Nährwerte pro Portion (BLS 4.0) | `specs/07-naehrwerte.md` | 02, Lizenz | ✅ |
 | 08 | Einkaufsliste über Bring | `specs/08-bring.md` | 02 | ✅ |
-| 09 | Wochenplan | `specs/09-wochenplan.md` | 02, 08 | ⏸ zurückgestellt |
+| 09 | Wochenplan | `specs/09-wochenplan.md` | 02, 08 | 🚧 gebaut, iPhone-/Bring-Test offen |
 | 10 | TM6 und Heißluft zusammen | `specs/10-geraete-kombi.md` | 05 | ✅ |
 | 11 | „Herd & Ofen“ und Mikronährwerte | `specs/11-herd-mikros.md` | 05, 07 | ✅ |
 | 12 | Frag zum Rezept (KI) mit Notizen | `specs/12-frag-zum-rezept.md` | 04, 06 | ✅ |

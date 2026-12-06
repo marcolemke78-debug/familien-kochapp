@@ -7,7 +7,9 @@ import { findExport } from "@/lib/bring-store";
 import { getRecipe } from "@/lib/recipes";
 import { listApprovedSubstitutions } from "@/lib/allergen-store";
 import { applySubstitutions } from "@/lib/nutrition";
-import { formatIngredient } from "@/lib/ingredients";
+import { formatIngredient, type Ingredient } from "@/lib/ingredients";
+import { weekTitle } from "@/lib/meal-plan";
+import { findWeekExport, weekShoppingList } from "@/lib/meal-plan-store";
 
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
@@ -21,21 +23,34 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/bring/[token]">
 
   try {
     const recipeId = await findExport(token);
-    const recipe = recipeId === null ? null : await getRecipe(recipeId);
-    if (!recipe) return notFound();
-    const { ingredients } = applySubstitutions(recipe.ingredients, await listApprovedSubstitutions(recipe.id));
-    const items = ingredients.filter((i) => !i.heading);
-    const html = `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
-<title>${escapeHtml(recipe.title)}</title>
-<script type="application/ld+json">${recipeJsonLd(recipe.title, recipe.servings, ingredients)}</script>
-</head><body>
-<h1>${escapeHtml(recipe.title)}</h1>
-<p>${recipe.servings} Portionen</p>
-<ul>${items.map((i) => `<li>${escapeHtml(formatIngredient(i))}</li>`).join("")}</ul>
-</body></html>`;
-    return new Response(html, { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+    if (recipeId !== null) {
+      const recipe = await getRecipe(recipeId);
+      if (!recipe) return notFound();
+      const { ingredients } = applySubstitutions(recipe.ingredients, await listApprovedSubstitutions(recipe.id));
+      return page(recipe.title, recipe.servings, ingredients);
+    }
+    // Spec 09: Einkauf der ganzen Woche. Nur neutraler Titel und Summen, keine Rezepte, Tage oder Allergien.
+    // Mengen sind schon auf die geplanten Portionen gerechnet, darum 1 "Portion".
+    const start = await findWeekExport(token);
+    if (start === null) return notFound();
+    const items = await weekShoppingList(start);
+    if (items.length === 0) return notFound();
+    return page(`Einkauf ${weekTitle(start)}`, 1, items);
   } catch {
     return new Response("Fehler", { status: 500, headers: { ...HEADERS, "Content-Type": "text/plain; charset=utf-8" } });
   }
+}
+
+function page(title: string, servings: number, ingredients: Ingredient[]): Response {
+  const items = ingredients.filter((i) => !i.heading);
+  const html = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<title>${escapeHtml(title)}</title>
+<script type="application/ld+json">${recipeJsonLd(title, servings, ingredients)}</script>
+</head><body>
+<h1>${escapeHtml(title)}</h1>
+<p>${servings} ${servings === 1 ? "Portion" : "Portionen"}</p>
+<ul>${items.map((i) => `<li>${escapeHtml(formatIngredient(i))}</li>`).join("")}</ul>
+</body></html>`;
+  return new Response(html, { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
 }

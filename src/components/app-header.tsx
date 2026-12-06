@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChefHat, Plus } from "lucide-react";
+import { CalendarDays, ChefHat, Plus } from "lucide-react";
 
 type AppHeaderProps = { userName: string | null };
 
@@ -21,6 +21,14 @@ export function AppHeader({ userName }: AppHeaderProps) {
 
         {userName && (
           <div className="flex items-center gap-2">
+            <Link
+              href="/wochenplan"
+              className="flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors duration-150 ease-out outline-none hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+              title="Wochenplan"
+            >
+              <CalendarDays className="size-5" aria-hidden />
+              <span className="sr-only">Wochenplan</span>
+            </Link>
             <Link
               href="/rezepte/neu"
               className="flex size-11 items-center justify-center rounded-full bg-linear-to-br from-primary to-brand-deep text-primary-foreground shadow-float transition-all duration-150 ease-out outline-none hover:brightness-110 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"

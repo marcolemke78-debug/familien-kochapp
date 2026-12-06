@@ -8,6 +8,7 @@ import type { Ingredient } from "@/lib/ingredients";
 import type { IngredientMark } from "@/lib/allergens";
 import { cn } from "@/lib/utils";
 import { BringButtons } from "@/components/bring-buttons";
+import { PlanSheet } from "@/components/plan-sheet";
 
 // Farbstreifen links als inset-Schatten, damit die Mengenspalte nicht verrutscht
 // marks: Allergie-Markierung je Zutat (gleiche Reihenfolge), vom Server berechnet
@@ -104,7 +105,12 @@ export function ScaledIngredients({ ingredients, baseServings, marks = [], shopp
           );
         })}
       </ul>
-      {shopping && <BringButtons {...shopping} baseServings={baseServings} servings={servings} />}
+      {shopping && (
+        <div className="space-y-2">
+          <BringButtons {...shopping} baseServings={baseServings} servings={servings} />
+          <PlanSheet recipeId={shopping.recipeId} servings={servings} />
+        </div>
+      )}
     </section>
   );
 }
