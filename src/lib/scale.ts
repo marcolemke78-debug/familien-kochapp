@@ -23,9 +23,13 @@ function stepFor(value: number, unit: string | null): number {
 
 export function scaleQuantity(quantity: number, unit: string | null, factor: number): number {
   if (factor === 1 || quantity === 0) return quantity; // Originalmenge nie verändern
-  const raw = quantity * factor;
+  return roundQuantity(quantity * factor, unit);
+}
+
+/** Küchen-Rundung ohne Umrechnen, nie auf 0 */
+export function roundQuantity(raw: number, unit: string | null): number {
   const step = stepFor(raw, unit);
-  return Math.max(roundTo(raw, step), step); // nie auf 0 runden
+  return Math.max(roundTo(raw, step), step);
 }
 
 // Schlüssel = Nachkommateil auf 2 Stellen gerundet (⅓ = 0,333… -> "0.33")
@@ -39,6 +43,12 @@ export function formatQuantity(quantity: number, unit: string | null): string {
     if (fraction) return whole === 0 ? fraction : `${whole}${fraction}`;
   }
   return quantity.toLocaleString("de-DE", { maximumFractionDigits: 2, useGrouping: false });
+}
+
+/** "200", "1½" oder "2–3", null bei Zutaten ohne Zahl */
+export function formatAmount({ quantity, quantityMax, unit }: Pick<Ingredient, "quantity" | "quantityMax" | "unit">): string | null {
+  if (quantity === null) return null;
+  return quantityMax === null ? formatQuantity(quantity, unit) : `${formatQuantity(quantity, unit)}–${formatQuantity(quantityMax, unit)}`;
 }
 
 export function scaleIngredient(ingredient: Ingredient, factor: number): Ingredient {

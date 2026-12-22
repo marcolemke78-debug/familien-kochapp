@@ -14,10 +14,10 @@ export type Ingredient = {
 const UNICODE_FRACTIONS: Record<string, number> = { "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
 
 // Reihenfolge wichtig: "1 1/2", "1/2", "1 ½", "1½", "1.500" (Tausenderpunkt), zuletzt "1,5"
-const NUM = String.raw`(?:\d+\s+\d+/\d+|\d+/\d+|\d+\s+[¼½¾⅓⅔⅛]|\d*[¼½¾⅓⅔⅛]|\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)`;
+export const NUM = String.raw`(?:\d+\s+\d+/\d+|\d+/\d+|\d+\s+[¼½¾⅓⅔⅛]|\d*[¼½¾⅓⅔⅛]|\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)`;
 const LINE = new RegExp(String.raw`^(${NUM})(?:\s*(?:-|–|bis)\s*(${NUM}))?\s*(.*)$`);
 
-function parseNumber(text: string): number | null {
+export function parseNumber(text: string): number | null {
   const t = text.trim();
   const mixed = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
   if (mixed) return Number(mixed[3]) ? Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]) : null;

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowLeftRight, BadgeCheck, Clock, CookingPot, ExternalLink, Fan, MessageCircleQuestion, NotebookPen, Pencil, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getCombo, getRecipe, getVariantSteps } from "@/lib/recipes";
-import { DEVICES, cooksWithoutDevice, tagLabel } from "@/lib/recipe-meta";
+import { DEVICES, cooksWithoutDevice, tagLabel, type Device } from "@/lib/recipe-meta";
 import { formatSettings } from "@/lib/convert";
 import { DeviceConverter } from "@/components/device-converter";
 import { ComboConverter } from "@/components/combo-converter";
@@ -29,6 +29,12 @@ import { listNotes } from "@/lib/note-store";
 import { allergenWarnings } from "@/lib/ask";
 import { AllergenHint, AskRecipe } from "@/components/ask-recipe";
 import { DeleteNoteButton } from "@/components/delete-note-button";
+import { ServingsProvider } from "@/components/servings-provider";
+import { StepList } from "@/components/step-list";
+import { AssignStepIngredients } from "@/components/assign-step-ingredients";
+import { fingerprint, type StepVersion } from "@/lib/step-ingredients";
+import { getStepMap } from "@/lib/step-ingredients-store";
+import type { ComboStep } from "@/lib/combo";
 
 export const metadata: Metadata = { title: "Rezept · Familienkochbuch" };
 
@@ -64,6 +70,18 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const withSubstitutes = applySubstitutions(recipe.ingredients, approved);
   const nutrition = computeNutrition(withSubstitutes.ingredients, nutritionMappings, recipe.servings);
   const marks = rules.length > 0 || approved.length > 0 ? markIngredients(recipe.ingredients, rules, approved, names) : [];
+  // Spec 13: Schritte der gezeigten Version und welche Zutaten wohin gehören (null = fehlt noch oder veraltet)
+  const version: StepVersion = showCombo ? "beide" : (active?.device ?? "original");
+  const steps = showCombo
+    ? combo.steps.map((step) => ({ text: step.text, header: <ComboStepHeader step={step} /> }))
+    : active && activeSteps
+      ? activeSteps.map((step) => ({ text: step.text, header: step.settings && <SettingsBadge device={active.device} settings={step.settings} /> }))
+      : recipe.steps.map((text) => ({ text }));
+  const print = await fingerprint(
+    recipe.ingredients,
+    steps.map((s) => s.text),
+  );
+  const stepMap = await getStepMap(recipe.id, version, print);
   // Für "Diese Zutaten besser nicht": eigene Treffer vorauswählen, eigenen Ersatz anzeigen
   const myRules = rules.filter((r) => r.userId === user.id);
   const substituteIngredients: SubstituteIngredient[] = recipe.ingredients.flatMap((ing, position) =>
@@ -187,6 +205,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         </nav>
       )}
 
+      <ServingsProvider baseServings={recipe.servings}>
       <div
         className={cn(
           "grid gap-10",
@@ -217,7 +236,6 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
           )}
           <ScaledIngredients
             ingredients={recipe.ingredients}
-            baseServings={recipe.servings}
             marks={marks}
             shopping={{ recipeId: recipe.id, title: recipe.title, ingredients: withSubstitutes.ingredients }}
           />
@@ -268,76 +286,11 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
               </p>
             )}
           </div>
-          {showCombo ? (
-            <ol className="space-y-6">
-              {combo.steps.map((step, index) => (
-                <li key={index} className="flex gap-4">
-                  <span
-                    aria-hidden
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand to-brand-deep text-lg font-semibold text-primary-foreground"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="space-y-2 pt-1.5">
-                    {step.parallel && (
-                      <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-                        <ArrowLeftRight className="size-4" aria-hidden />
-                        Währenddessen
-                      </p>
-                    )}
-                    {step.device && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <DeviceBadge device={step.device} status="ki" className="shadow-none" />
-                        {step.settings && (
-                          <span className="inline-flex rounded-xl bg-secondary px-3 py-1 text-base font-semibold tabular-nums">
-                            {formatSettings(step.device, step.settings)}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <p className="text-xl leading-relaxed whitespace-pre-line">{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : activeSteps && active ? (
-            <ol className="space-y-6">
-              {activeSteps.map((step, index) => (
-                <li key={index} className="flex gap-4">
-                  <span
-                    aria-hidden
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand to-brand-deep text-lg font-semibold text-primary-foreground"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="space-y-2 pt-1.5">
-                    {step.settings && (
-                      <p className="inline-flex rounded-xl bg-secondary px-3 py-1 text-base font-semibold tabular-nums">
-                        {formatSettings(active.device, step.settings)}
-                      </p>
-                    )}
-                    <p className="text-xl leading-relaxed whitespace-pre-line">{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <ol className="space-y-6">
-              {recipe.steps.map((step, index) => (
-                <li key={index} className="flex gap-4">
-                  <span
-                    aria-hidden
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand to-brand-deep text-lg font-semibold text-primary-foreground"
-                  >
-                    {index + 1}
-                  </span>
-                  <p className="pt-1.5 text-xl leading-relaxed whitespace-pre-line">{step}</p>
-                </li>
-              ))}
-            </ol>
-          )}
+          {!stepMap && <AssignStepIngredients key={`${version}-${print}`} recipeId={recipe.id} version={version} />}
+          <StepList steps={steps} ingredients={recipe.ingredients} marks={marks} map={stepMap} />
         </section>
       </div>
+      </ServingsProvider>
 
       {/* Spec 12: Fragen an die KI und gespeicherte Notizen. Allergie-Hinweis wird bei jedem Aufruf frisch geprüft. */}
       <section aria-labelledby="fragen" className="mt-12 space-y-6 border-t border-border pt-8">
@@ -389,6 +342,31 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         </p>
       )}
     </article>
+  );
+}
+
+function SettingsBadge({ device, settings }: { device: Device; settings: NonNullable<ComboStep["settings"]> }) {
+  return (
+    <p className="inline-flex rounded-xl bg-secondary px-3 py-1 text-base font-semibold tabular-nums">{formatSettings(device, settings)}</p>
+  );
+}
+
+function ComboStepHeader({ step }: { step: ComboStep }) {
+  return (
+    <>
+      {step.parallel && (
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+          <ArrowLeftRight className="size-4" aria-hidden />
+          Währenddessen
+        </p>
+      )}
+      {step.device && (
+        <div className="flex flex-wrap items-center gap-2">
+          <DeviceBadge device={step.device} status="ki" className="shadow-none" />
+          {step.settings && <SettingsBadge device={step.device} settings={step.settings} />}
+        </div>
+      )}
+    </>
   );
 }
 
