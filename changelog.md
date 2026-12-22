@@ -57,3 +57,10 @@ Format pro Eintrag:
 
 - Abschnitt „Fragen und Notizen“ auf jeder Rezeptseite: Frage an Claude (Original-Rezept, Effort medium), Antwort änderbar, als Notiz für die Familie speicherbar und löschbar. Tabelle `recipe_notes` (Migration 0010).
 - Datenschutz wie Spec 06: Das Allergie-Profil geht nicht an Claude, die Antwort wird lokal gegen die Profile geprüft (Hinweis, kein Filter).
+
+## 2026-12-22 — KI-Modell: Opus 5.5 → Opus 5.6
+
+- `CLAUDE_MODEL` in `src/lib/claude.ts` auf `claude-opus-5-6`, `@anthropic-ai/sdk` 1.6.0 → 1.24.0.
+- Neuer Abbruchgrund `schema_enforcement_failed` in allen 7 KI-Aufrufen abgefangen.
+- Das neue SDK schickt erlaubte Werte (z. B. TM6-Stufen) als echte Schema-Regel statt nur als Beschreibung.
+- Jede KI-Funktion einmal echt getestet, Kosten in ADR-003.

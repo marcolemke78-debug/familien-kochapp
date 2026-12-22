@@ -19,7 +19,7 @@ export async function matchWithClaude(items: MatchItem[]): Promise<{ ok: true; m
       messages: [{ role: "user", content: matchUserText(items) }],
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Dafür gibt es leider keine Vorschläge." };
-    if (!response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
+    if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
     return { ok: true, matches: validMatches(response.parsed_output, items) };
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };

@@ -55,6 +55,8 @@ Format pro Eintrag: Kontext / Entscheidung / Warum / Alternativen.
 
 **Nachtrag Spec 05 (07.11.2026):** Die Umrechnung läuft mit Effort `medium` (Garzeiten und Temperaturen brauchen mehr Abwägung als Abschreiben), nur Text: gemessen 0,9–1,7 Cent pro Umrechnung. Gemeinsame Anbindung in `src/lib/claude.ts`.
 
+**Nachtrag 22.12.2026, Wechsel auf `claude-opus-5-6`:** gleicher Preis wie Opus 5.5, Effort je Funktion unverändert. Neu ist der Abbruchgrund `schema_enforcement_failed` (Antwort passt nicht zum JSON-Schema): Alle 7 Aufrufe verwerfen die Antwort dann und bitten um einen neuen Versuch. Dafür nötig: `@anthropic-ai/sdk` ab 1.24.0. Opus 5.6 setzt 30 Tage Datenspeicherung bei Anthropic voraus. Gemessen mit einem erfundenen Rezept: Import 1,6–2,0 Cent (1 Seite), Umrechnung 2,2–4,0 Cent, Kombi 4,9 Cent, Frage 1,5 Cent, Ersatz, Synonyme und Nährwert-Zuordnung je unter 1 Cent.
+
 **Alternativen:** Sonnet 5.5 (~3 Cent, ~150 Imports), Haiku 5.5 (~0,2 Cent, schwächer bei unscharfen Fotos und Handschrift). Wechsel ist eine Zeile (Modell-ID), falls das Budget knapp wird.
 
 ---

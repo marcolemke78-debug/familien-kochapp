@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-export const CLAUDE_MODEL = "claude-opus-5-5";
+export const CLAUDE_MODEL = "claude-opus-5-6";
 export const TRY_AGAIN = "Bitte versuch es gleich noch einmal.";
 
 // null = Schlüssel fehlt (z. B. lokal ohne .dev.vars)

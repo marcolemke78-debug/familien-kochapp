@@ -13,7 +13,7 @@
     "backup": "bash scripts/backup-db.sh"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.6.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@base-ui/react": "^1.9.0",
     "@opennextjs/cloudflare": "^1.20.15",
     "class-variance-authority": "^0.7.1",

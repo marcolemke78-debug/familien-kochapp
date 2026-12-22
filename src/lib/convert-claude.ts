@@ -21,7 +21,7 @@ export async function convertWithClaude(device: Device, recipe: RecipeText): Pro
       messages: [{ role: "user", content: convertUserText(recipe) }],
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Dieses Rezept kann nicht umgerechnet werden." };
-    if (!response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
+    if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
     return toVariant(response.parsed_output as ConvertOutput);
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };

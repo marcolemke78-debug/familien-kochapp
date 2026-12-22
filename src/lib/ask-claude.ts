@@ -23,7 +23,7 @@ export async function askClaude(
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Darauf gibt es leider keine Antwort." };
     const answer = response.parsed_output?.answer.trim();
-    if (!answer) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
+    if (response.stop_reason === "schema_enforcement_failed" || !answer) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
     return { ok: true, answer };
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };

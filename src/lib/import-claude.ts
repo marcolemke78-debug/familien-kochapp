@@ -42,7 +42,7 @@ export async function readRecipeWithClaude(files: ImportFile[]): Promise<ClaudeR
 
     if (response.stop_reason === "refusal") return { ok: false, error: "Diese Datei kann nicht gelesen werden. Bitte eine andere wählen." };
     if (response.stop_reason === "max_tokens") return { ok: false, error: "Das Rezept ist zu lang für einen Import. Bitte nur die Rezeptseite wählen." };
-    if (!response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN} Deine Datei bleibt ausgewählt.` };
+    if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN} Deine Datei bleibt ausgewählt.` };
     return { ok: true, output: response.parsed_output };
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };

@@ -23,7 +23,7 @@ export async function suggestWithClaude(
       messages: [{ role: "user", content: substituteUserText(recipe, selected) }],
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Dafür gibt es leider keine Vorschläge." };
-    if (!response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
+    if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
     return { ok: true, output: response.parsed_output as SubstituteOutput };
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };

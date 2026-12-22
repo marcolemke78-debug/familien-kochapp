@@ -21,7 +21,7 @@ export async function planComboWithClaude(recipe: RecipeText): Promise<{ ok: tru
       messages: [{ role: "user", content: convertUserText(recipe) }],
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "Dieses Rezept kann nicht geplant werden." };
-    if (!response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
+    if (response.stop_reason === "schema_enforcement_failed" || !response.parsed_output) return { ok: false, error: `Die Antwort war unvollständig. ${TRY_AGAIN}` };
     return toCombo(response.parsed_output as ComboOutput);
   } catch (error) {
     return { ok: false, error: claudeErrorMessage(error) };
