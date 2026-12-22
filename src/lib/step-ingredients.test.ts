@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseIngredientLine } from "./ingredients";
-import { fingerprint, scaleStepText, stepAmounts, toStepMap, unassigned } from "./step-ingredients";
+import { fingerprint, scaleStepText, scaleVessels, stepAmounts, toStepMap, unassigned } from "./step-ingredients";
 
 const ing = (...lines: string[]) => lines.map(parseIngredientLine);
 
@@ -103,5 +103,28 @@ describe("fingerprint", () => {
     expect(await fingerprint(ing("40 g Zorbel"), ["Rühren."])).toBe(a);
     expect(await fingerprint(ing("50 g Zorbel"), ["Rühren."])).not.toBe(a);
     expect(await fingerprint(ing("40 g Zorbel"), ["Kneten."])).not.toBe(a);
+  });
+});
+
+describe("scaleVessels (Gläser, Schalen, Teller je Portion)", () => {
+  it("passt die Anzahl an, wenn sie der Portionenzahl des Rezepts entspricht", () => {
+    expect(scaleVessels("Auf zwei Gläser verteilen.", 2, 3)).toBe("Auf drei Gläser verteilen.");
+    expect(scaleVessels("In zwei Gläsern schichten.", 2, 4)).toBe("In vier Gläsern schichten.");
+    expect(scaleVessels("Auf 4 ofenfeste Förmchen verteilen.", 4, 6)).toBe("Auf 6 ofenfeste Förmchen verteilen.");
+    expect(scaleVessels("Zwei Dessertgläser füllen.", 2, 15)).toBe("15 Dessertgläser füllen.");
+  });
+
+  it("setzt Einzahl und Mehrzahl richtig", () => {
+    expect(scaleVessels("Auf zwei Gläser verteilen.", 2, 1)).toBe("Auf 1 Glas verteilen.");
+    expect(scaleVessels("In zwei Schalen geben.", 2, 1)).toBe("In 1 Schale geben.");
+    expect(scaleVessels("In ein Glas füllen.", 1, 2)).toBe("In zwei Gläser füllen.");
+    expect(scaleVessels("In einem Glas schichten, in einer Schale servieren.", 1, 3)).toBe("In drei Gläsern schichten, in drei Schalen servieren.");
+  });
+
+  it("lässt alles andere in Ruhe", () => {
+    for (const text of ["In zwei Schüsseln mischen.", "Auf drei Gläser verteilen.", "Je zwei Gläser füllen.", "Zwei Zorbeln hacken.", "Auf einen Teller legen.", "5 Minuten glasig dünsten."]) {
+      expect(scaleVessels(text, 2, 4)).toBe(text);
+    }
+    expect(scaleVessels("Auf zwei Gläser verteilen.", 2, 2)).toBe("Auf zwei Gläser verteilen.");
   });
 });

@@ -1,6 +1,6 @@
 # 13 — Zutaten am Arbeitsschritt
 
-**Status:** 🚧 Live (22.12.2026), iPhone-Blick durch Marco offen
+**Status:** ✅ Fertig (von Marco live getestet, 22.12.2026)
 
 ## Ziel
 
@@ -26,7 +26,7 @@ Als kochende Person möchte ich über jedem Arbeitsschritt klein sehen, welche Z
 
 - Zuordnung von Hand korrigieren
 - Garzeiten oder Einstellungen an die Portionen anpassen
-- Ausgeschriebene Zahlen („zwei Gläser“) umrechnen
+- Ausgeschriebene Zahlen allgemein umrechnen (Ausnahme siehe Debrief: Gläser, Schalen und Ähnliches)
 - Kochmodus (ein Schritt pro Bildschirm)
 
 ## Edge Cases
@@ -60,4 +60,5 @@ Als kochende Person möchte ich über jedem Arbeitsschritt klein sehen, welche Z
 
 - **Live:** Backup vor der Migration, 47 Rezepte in 50 Versionen zugeordnet, 62 Cent, 28 Sekunden mit 6 parallelen Anfragen. 1 von 544 Zutaten ohne Schritt (ohne Mengenangabe).
 - **Geprüft:** 375/768/1280 px ohne Überlauf (headless), Portionen-Regler lokal und live, alle Live-Seiten ohne fehlende Zuordnung. Eine Zuordnung von Hand korrigiert (Aufteilung stand im Text, die KI hatte „gesamt“ gewählt).
-- **Grenzen:** Einzahl/Mehrzahl wird nicht angepasst („2 Plimmzwiebel“), wie in der Zutatenliste. Ausgeschriebene Zahlen bleiben stehen („zwei Gläser“).
+- **Grenzen:** Einzahl/Mehrzahl wird nicht angepasst („2 Plimmzwiebel“), wie in der Zutatenliste.
+- **Nachtrag (Marco):** „Auf zwei Gläser verteilen“ geht mit den Portionen mit (`scaleVessels`), aber nur, wenn die Zahl genau der Portionenzahl des Rezepts entspricht. Schüsseln bleiben, darin wird gemischt.

@@ -85,9 +85,9 @@ describe("computeNutrition", () => {
 describe("isLowCarb", () => {
   it("nur vollständige Rezepte mit höchstens 20 g Kohlenhydraten pro Portion", () => {
     const values = { kcal: 0, protein: 0, fat: 0, carbs: 20, sugar: 0 };
-    expect(isLowCarb({ perServing: values, micros: null, missing: [], complete: true, mapped: 1 })).toBe(true);
-    expect(isLowCarb({ perServing: { ...values, carbs: 20.1 }, micros: null, missing: [], complete: true, mapped: 1 })).toBe(false);
-    expect(isLowCarb({ perServing: { ...values, carbs: 5 }, micros: null, missing: ["Zorbel"], complete: false, mapped: 1 })).toBe(false);
+    expect(isLowCarb({ perServing: values, micros: null, missing: [], complete: true, mapped: 1, meaningful: true })).toBe(true);
+    expect(isLowCarb({ perServing: { ...values, carbs: 20.1 }, micros: null, missing: [], complete: true, mapped: 1, meaningful: true })).toBe(false);
+    expect(isLowCarb({ perServing: { ...values, carbs: 5 }, micros: null, missing: ["Zorbel"], complete: false, mapped: 1, meaningful: true })).toBe(false);
   });
 });
 
@@ -238,5 +238,21 @@ describe("Mikronährwerte (Spec 11)", () => {
     expect(dailyPercent("iron", 8)).toBe(50); // 16 mg
     expect(dailyPercent("vitaminB12", 1)).toBe(25); // 4 µg
     expect(dailyPercent("fiber", 7.4)).toBe(25); // 30 g
+  });
+});
+
+describe("computeNutrition: Ist das Ergebnis aussagekräftig?", () => {
+  const known = { blsCode: "X", skip: false, grams: {}, food: { kcal: 20, protein: 1, fat: 0, carbs: 1, sugar: 0 } };
+  const line = (name: string, quantity: number | null) => ({ quantity, quantityMax: null, unit: quantity === null ? null : "g", name });
+
+  it("nein, wenn mindestens die Hälfte der Zutaten mit Menge fehlt", () => {
+    const list = [line("Zorbel", 100), line("Plimm", 100), line("Fump", null)];
+    expect(computeNutrition(list, new Map([["zorbel", known]]), 2).meaningful).toBe(false);
+    expect(computeNutrition(list, new Map(), 2).meaningful).toBe(false);
+  });
+
+  it("ja, wenn nur wenig oder nur Gewürze ohne Menge fehlen", () => {
+    const list = [line("Zorbel", 100), line("Plimm", 100), line("Fump", null), line("Murks", null)];
+    expect(computeNutrition(list, new Map([["zorbel", known], ["plimm", known]]), 2).meaningful).toBe(true);
   });
 });

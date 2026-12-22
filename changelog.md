@@ -70,3 +70,4 @@ Format pro Eintrag:
 - Über jedem Schritt stehen die Zutaten mit Menge (Original, TM6, Heißluft, Kombi), geteilte Mengen mit Anteil. Der Portionen-Regler rechnet auch die Zubereitung um, Zeiten und Temperaturen bleiben.
 - Claude ordnet einmal je Rezept und Version zu (Tabelle `step_ingredients`, Migration 0012). Eine Prüfsumme über Zutaten und Schritte blendet veraltete Zuordnungen aus.
 - Alle 47 Live-Rezepte (50 Versionen) zugeordnet, Kosten 62 Cent.
+- Nachtrag: „Auf zwei Gläser verteilen“ passt sich den Portionen an. Die Nährwert-Karte zeigt keine Zahl mehr, solange mindestens die Hälfte der Zutaten mit Menge nicht zugeordnet ist (vorher z. B. „mind. 16 kcal“ bei frisch importierten Rezepten).

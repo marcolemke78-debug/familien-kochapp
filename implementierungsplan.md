@@ -25,4 +25,4 @@ Arbeitspaket-Tabelle. Wird in Phase 3 befüllt (eine Zeile pro Feature-Spec).
 | 10 | TM6 und Heißluft zusammen | `specs/10-geraete-kombi.md` | 05 | ✅ |
 | 11 | „Herd & Ofen“ und Mikronährwerte | `specs/11-herd-mikros.md` | 05, 07 | ✅ |
 | 12 | Frag zum Rezept (KI) mit Notizen | `specs/12-frag-zum-rezept.md` | 04, 06 | ✅ |
-| 13 | Zutaten am Arbeitsschritt, Portionen in der Zubereitung | `specs/13-zutaten-am-schritt.md` | 02, 04, 05, 10 | 🚧 live, iPhone-Blick offen |
+| 13 | Zutaten am Arbeitsschritt, Portionen in der Zubereitung | `specs/13-zutaten-am-schritt.md` | 02, 04, 05, 10 | ✅ |

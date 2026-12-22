@@ -14,7 +14,7 @@ export function NutritionCard({
   result: NutritionResult;
   replaced: { from: string; to: string }[];
 }) {
-  if (result.mapped === 0) {
+  if (!result.meaningful) {
     return (
       <section aria-labelledby="naehrwerte" className="space-y-3 rounded-[1.25rem] border border-border bg-card p-4">
         <h2 id="naehrwerte" className="text-lg font-semibold tracking-tight">

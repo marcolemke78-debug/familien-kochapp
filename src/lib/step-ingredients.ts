@@ -193,3 +193,44 @@ export function scaleStepText(text: string, factor: number, names: string[]): st
     return `${scale(from)}${dash && to ? `${dash}${scale(to)}` : ""}${space}${word}`;
   });
 }
+
+const NUMBER_WORDS = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
+// Gefäße, von denen jede Portion eins bekommt: Einzahl, Mehrzahl, Mehrzahl im Dativ ("in zwei Gläsern").
+// "Schüssel" fehlt bewusst, darin wird meist gemischt.
+const VESSELS = [
+  ["glas", "gläser", "gläsern"],
+  ["schale", "schalen", "schalen"],
+  ["schälchen", "schälchen", "schälchen"],
+  ["teller", "teller", "tellern"],
+  ["becher", "becher", "bechern"],
+  ["förmchen", "förmchen", "förmchen"],
+  ["bowl", "bowls", "bowls"],
+  ["portion", "portionen", "portionen"],
+];
+const VESSEL_COUNT = new RegExp(
+  String.raw`(\d+|ein(?:e[nmr]?)?|${NUMBER_WORDS.slice(2).join("|")})(\s+(?:\p{Ll}+\s+)?)(\p{L}*?)(${VESSELS.flat().sort((a, b) => b.length - a.length).join("|")})(?![\p{L}-])`,
+  "giu",
+);
+
+/** "auf zwei Gläser verteilen" → "drei", aber nur, wenn die Zahl genau der Portionenzahl des Rezepts entspricht */
+export function scaleVessels(text: string, baseServings: number, servings: number): string {
+  if (servings === baseServings) return text;
+  return text.replace(VESSEL_COUNT, (match: string, count: string, gap: string, prefix: string, vessel: string, offset: number) => {
+    const before = text.slice(0, offset);
+    if (/[\p{L}\d.,/–-]$/u.test(before) || PER_BEFORE.test(before)) return match;
+    const word = count.toLowerCase();
+    const isDigit = /^\d+$/.test(word);
+    const value = isDigit ? Number(word) : word.startsWith("ein") ? 1 : NUMBER_WORDS.indexOf(word);
+    const forms = VESSELS.find((f) => f.includes(vessel.toLowerCase()))!;
+    // "eine Portion Reis" ist bei einer Portion keine Aufteilung
+    if (value !== baseServings || (value === 1 && forms[0] === "portion")) return match;
+
+    const dative = word === "einem" || (vessel.toLowerCase() === forms[2] && forms[2] !== forms[1]);
+    const form = servings === 1 ? forms[0] : dative ? forms[2] : forms[1];
+    const isUpper = (s: string) => s[0] !== s[0].toLowerCase();
+    const cased = (s: string, upper: boolean) => (upper ? s[0].toUpperCase() + s.slice(1) : s);
+    // Bei 1 die Ziffer, damit "ein/eine/einem" nicht falsch gebeugt wird
+    const number = isDigit || servings === 1 || !NUMBER_WORDS[servings] ? String(servings) : cased(NUMBER_WORDS[servings], isUpper(count));
+    return `${number}${gap}${prefix}${cased(form, isUpper(vessel))}`;
+  });
+}

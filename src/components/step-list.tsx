@@ -5,7 +5,7 @@ import { MARK_STYLE } from "@/components/scaled-ingredients";
 import type { IngredientMark } from "@/lib/allergens";
 import type { Ingredient } from "@/lib/ingredients";
 import { formatAmount, scaleIngredient } from "@/lib/scale";
-import { scaleStepText, stepAmounts, unassigned, type StepAmount, type StepMap } from "@/lib/step-ingredients";
+import { scaleStepText, scaleVessels, stepAmounts, unassigned, type StepAmount, type StepMap } from "@/lib/step-ingredients";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function StepList({ steps, ingredients, marks, map }: Props) {
-  const { factor, servings } = useServings();
+  const { factor, servings, baseServings } = useServings();
   const amounts = map ? stepAmounts(ingredients, map, factor) : null;
   const leftover: StepAmount[] = map
     ? unassigned(ingredients, map).map((i) => {
@@ -45,7 +45,7 @@ export function StepList({ steps, ingredients, marks, map }: Props) {
               {step.header}
               {amounts && amounts[index]?.length > 0 && <AmountList items={amounts[index]} marks={marks} />}
               <p className="text-xl leading-relaxed whitespace-pre-line">
-                {scaleStepText(step.text, factor, amounts?.[index]?.map((a) => a.name) ?? [])}
+                {scaleVessels(scaleStepText(step.text, factor, amounts?.[index]?.map((a) => a.name) ?? []), baseServings, servings)}
               </p>
             </div>
           </li>

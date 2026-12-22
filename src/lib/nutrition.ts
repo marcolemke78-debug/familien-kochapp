@@ -42,6 +42,7 @@ export type NutritionResult = {
   missing: string[]; // Zutaten, die (noch) nicht gerechnet werden können
   complete: boolean;
   mapped: number; // Zutaten mit gespeicherter Zuordnung
+  meaningful: boolean; // false, wenn mindestens die Hälfte der Zutaten mit Menge fehlt: Dann wäre "mind. 16 kcal" irreführend
 };
 
 export const LOW_CARB_MAX_CARBS = 20; // g pro Portion, mit Marco festgelegt (Spec 07)
@@ -80,15 +81,19 @@ export function computeNutrition(ingredients: Ingredient[], mappings: Map<string
   const missing: string[] = [];
   let mapped = 0;
   let counted = 0;
+  let measured = 0;
+  let measuredMissing = 0;
   for (const ing of ingredients) {
     if (ing.heading) continue;
     counted++;
+    if (ing.quantity !== null) measured++;
     const m = mappings.get(ingredientKey(ing.name));
     if (m) mapped++;
     if (m?.skip) continue;
     const g = m?.food ? ingredientGrams(ing, m.grams) : null;
     if (!m?.food || g === null) {
       missing.push(ing.name);
+      if (ing.quantity !== null) measuredMissing++;
       continue;
     }
     for (const n of NUTRIENTS) total[n] += (m.food[n] * g) / 100;
@@ -101,7 +106,7 @@ export function computeNutrition(ingredients: Ingredient[], mappings: Map<string
   const perServing = Object.fromEntries(NUTRIENTS.map((n) => [n, round1(total[n] / portions)])) as NutrientValues;
   const micros =
     microsKnown && summed > 0 ? (Object.fromEntries(MICROS.map(({ key }) => [key, round1(microTotal[key] / portions)])) as MicroValues) : null;
-  return { perServing, micros, missing, complete: counted > 0 && missing.length === 0, mapped };
+  return { perServing, micros, missing, complete: counted > 0 && missing.length === 0, mapped, meaningful: mapped > 0 && (measured === 0 || measuredMissing < measured / 2) };
 }
 
 /**
