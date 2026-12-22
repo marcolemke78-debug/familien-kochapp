@@ -81,6 +81,16 @@ type PhotoState = {
   error: string | null;
 };
 
+// Foto vorab hochladen; ins Rezept kommt nur der Schlüssel (warum: ADR-008)
+async function uploadPhoto(file: File): Promise<{ key: string } | { error: string }> {
+  try {
+    const response = await fetch("/fotos", { method: "POST", body: file });
+    return await response.json();
+  } catch {
+    return { error: "Das Foto konnte nicht hochgeladen werden. Bitte prüfe das Internet und versuch es noch einmal." };
+  }
+}
+
 type RecipeFormProps = {
   values: RecipeFormValues;
   initialPhoto?: File; // z. B. das eigene Foto aus dem Import
@@ -90,7 +100,7 @@ type RecipeFormProps = {
 export function RecipeForm({ values, initialPhoto, requireSource = false }: RecipeFormProps) {
   const action = useMemo(() => saveRecipe.bind(null, values.id), [values.id]);
   const [state, formAction, pending] = useActionState<SaveState, FormData>(action, {});
-  const [, startTransition] = useTransition();
+  const [preparing, startTransition] = useTransition();
   const [clientError, setClientError] = useState<{ ingredients?: string; steps?: string }>({});
 
   const ingredients = useRows(values.ingredients, values.id === null ? 3 : 1);
@@ -112,7 +122,7 @@ export function RecipeForm({ values, initialPhoto, requireSource = false }: Reci
     ...(clientError.ingredients && { ingredients: clientError.ingredients }),
     ...(clientError.steps && { steps: clientError.steps }),
   };
-  const busy = pending || photo.busy;
+  const busy = pending || preparing || photo.busy;
 
   // Vorschau-URLs wieder freigeben, sonst bleibt Speicher belegt
   useEffect(() => {
@@ -165,9 +175,16 @@ export function RecipeForm({ values, initialPhoto, requireSource = false }: Reci
     }
 
     const fd = new FormData(event.currentTarget);
-    if (photo.file) fd.set("photo", photo.file);
     if (photo.remove) fd.set("removePhoto", "1");
-    startTransition(() => formAction(fd));
+    startTransition(async () => {
+      if (photo.file) {
+        setPhoto((p) => ({ ...p, error: null }));
+        const uploaded = await uploadPhoto(photo.file);
+        if ("error" in uploaded) return setPhoto((p) => ({ ...p, error: uploaded.error }));
+        fd.set("photoKey", uploaded.key);
+      }
+      startTransition(() => formAction(fd)); // nach einem await braucht React startTransition erneut
+    });
   }
 
   return (
@@ -218,7 +235,7 @@ export function RecipeForm({ values, initialPhoto, requireSource = false }: Reci
             </Button>
           )}
         </div>
-        <FieldError message={photo.error ?? errors.photo} />
+        <FieldError message={photo.error} />
       </section>
 
       {/* Grunddaten */}
@@ -441,13 +458,14 @@ export function RecipeForm({ values, initialPhoto, requireSource = false }: Reci
 
       {/* Speichern: auf dem Handy unten angeheftet */}
       <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-background/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:mx-0 sm:rounded-[1.25rem] sm:border sm:px-4">
+        <FieldError message={photo.error} />
         {state.message && (
           <p role="alert" className="mb-2 text-sm font-medium text-destructive">
             {state.message}
           </p>
         )}
         <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
-          {pending ? "Wird gespeichert …" : values.id === null ? "Rezept speichern" : "Änderungen speichern"}
+          {pending || preparing ? "Wird gespeichert …" : values.id === null ? "Rezept speichern" : "Änderungen speichern"}
         </Button>
       </div>
     </form>

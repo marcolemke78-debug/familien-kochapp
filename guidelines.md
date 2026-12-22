@@ -117,4 +117,18 @@ Format pro Eintrag: Kontext / Entscheidung / Warum / Alternativen.
 
 ---
 
+## ADR-008 — Dateien über Route Handler hochladen, nicht per Server Action
+
+**Datum:** 22.12.2026
+
+**Kontext:** Manche Fotos ließen sich nicht speichern („Da ist etwas angebrannt“, kein Aufruf im Worker-Log). Ursache: Cloudflares Firewall durchsucht Server-Action-Anfragen (Header `Next-Action`) nach Angriffsmustern und antwortet mit 403, bevor der Worker etwas sieht. Als Auslöser gemessen: die drei Zeichen `'$F`. In Bilddaten stehen sie manchmal zufällig, bei 300 KB Zufallsdaten in 3 von 68 Dateien. Dieselbe Datei scheitert dann jedes Mal, neu komprimiert klappt sie meist.
+
+**Entscheidung:** Dateien gehen über Route Handler ohne `Next-Action`: `POST /fotos` (liefert den R2-Schlüssel, den `saveRecipe` speichert) und `POST /rezepte/import/lesen`. Beide prüfen `sec-fetch-site` und Login selbst. Zeigt nach dem Speichern kein Rezept auf das neue Foto, löscht `saveRecipe` es wieder. Gemessen: 60 von 60 Dateien voller `'$F` kamen ohne den Header durch.
+
+**Alternativen:** Base64 in der Server Action (getestet und verworfen: die Firewall decodiert Base64 teilweise, 19 von 40 Testdateien blockiert); Firewall-Regel abschalten (schwächt den Schutz, nicht näher geprüft); Fotos neu komprimieren, bis es klappt (Glückssache, bei PDFs unmöglich).
+
+**Merke:** Neue Funktionen mit Datei-Upload immer als Route Handler bauen.
+
+---
+
 <!-- Weitere ADRs hier einfügen -->

@@ -26,7 +26,7 @@ Auf jedem Rezept sehe ich sofort, ob es im Thermomix TM6 und/oder in der Heißlu
 
 - **Pflichtfelder:** Titel, mindestens eine Zutat und ein Schritt. Alles andere ist freiwillig, Portionen haben den Standardwert 4.
 - **Rundung beim Portionen-Regler (Küchen-Rundung):** Löffel, Prisen, Tassen auf ¼ genau (z. B. „1½ EL“); Stück, Packungen und Mengen ohne Einheit auf ½ genau (1,67 Eier → 1½); g/ml unter 10 auf 1, unter 100 auf 5, ab 100 auf 10 genau; kg/l auf 0,05 genau. Nie auf 0 runden. Bei der Original-Portionenzahl bleibt jede Menge exakt. Mengen ohne Zahl bleiben unverändert.
-- **Fotoformate:** Der Browser wandelt jedes Foto (auch HEIC vom iPhone) in ein JPEG mit 1600 px um. Der Server nimmt nur JPEG, PNG und WebP bis 5 MB an und prüft das Format an den ersten Bytes.
+- **Fotoformate:** Der Browser wandelt jedes Foto (auch HEIC vom iPhone) in ein JPEG mit 1600 px um. Der Server nimmt nur JPEG, PNG und WebP bis 5 MB an und prüft das Format an den ersten Bytes. Der Upload läuft über `POST /fotos`, nicht per Server Action (ADR-008).
 - **Zutaten-Eingabe:** eine Zeile pro Zutat (z. B. „200 g Mehl“). Die App zerlegt die Zeile automatisch in Menge, Einheit und Name.
 
 ## Edge Cases

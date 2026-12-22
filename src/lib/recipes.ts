@@ -133,6 +133,10 @@ export async function findRecipeIdByClientId(clientId: string): Promise<number |
   return row?.id ?? null;
 }
 
+export async function isPhotoInUse(key: string): Promise<boolean> {
+  return (await (await db()).prepare(`SELECT 1 FROM recipes WHERE photo_key = ?1`).bind(key).first()) !== null;
+}
+
 export async function getPhotoKey(id: number): Promise<{ exists: boolean; photoKey: string | null }> {
   const row = await (await db()).prepare(`SELECT photo_key FROM recipes WHERE id = ?1`).bind(id).first<{ photo_key: string | null }>();
   return { exists: row !== null, photoKey: row?.photo_key ?? null };

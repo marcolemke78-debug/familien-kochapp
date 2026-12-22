@@ -5,7 +5,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { parseRecipeForm, type FieldErrors, type RecipeInput } from "@/lib/recipe-input";
-import { deletePhoto, storePhoto } from "@/lib/photos";
+import { deletePhoto, isPhotoKey } from "@/lib/photos";
 import * as recipes from "@/lib/recipes";
 import { DEVICES, type Device } from "@/lib/recipe-meta";
 import { formatIngredient } from "@/lib/ingredients";
@@ -16,7 +16,7 @@ import { planComboWithClaude } from "@/lib/combo-claude";
 
 export type SaveState = {
   message?: string;
-  fieldErrors?: FieldErrors & { photo?: string };
+  fieldErrors?: FieldErrors;
 };
 
 const recipeIdSchema = z.number().int().positive();
@@ -28,14 +28,10 @@ export async function saveRecipe(recipeId: number | null, _prev: SaveState, fd: 
   if (!user) return { message: NOT_LOGGED_IN };
   if (recipeId !== null && !recipeIdSchema.safeParse(recipeId).success) return { message: "Unbekanntes Rezept." };
 
-  const parsed = parseRecipeForm(fd);
-  if (!parsed.success) return { message: "Bitte prüfe die markierten Felder.", fieldErrors: parsed.fieldErrors };
-  const input = parsed.data;
-
   // redirect() wirft absichtlich einen Sonder-Fehler. Darum steht es NACH dem try/catch.
   let result: { targetId: number } | SaveState;
   try {
-    result = await persist(recipeId, input, fd, user.id);
+    result = await saveWithPhoto(recipeId, fd, user.id);
   } catch {
     return { message: "Speichern hat nicht geklappt. Bitte versuch es noch einmal." };
   }
@@ -47,11 +43,29 @@ export async function saveRecipe(recipeId: number | null, _prev: SaveState, fd: 
   redirect(`/rezepte/${result.targetId}`, RedirectType.replace);
 }
 
+// Das Foto liegt schon in R2 (POST /fotos), hier kommt nur sein Schlüssel an.
+// Zeigt am Ende kein Rezept darauf (Eingabefehler, Doppelklick, Abbruch), wird es wieder gelöscht.
+async function saveWithPhoto(recipeId: number | null, fd: FormData, userId: number): Promise<{ targetId: number } | SaveState> {
+  const key = fd.get("photoKey");
+  const newPhotoKey = typeof key === "string" && isPhotoKey(key) ? key : null;
+  // Nie das Foto eines anderen Rezepts übernehmen, sonst würde es später mitgelöscht
+  if (newPhotoKey && (await recipes.isPhotoInUse(newPhotoKey))) return { message: "Bitte wähle das Foto noch einmal aus." };
+
+  try {
+    const parsed = parseRecipeForm(fd);
+    if (!parsed.success) return { message: "Bitte prüfe die markierten Felder.", fieldErrors: parsed.fieldErrors };
+    return await persist(recipeId, parsed.data, fd, userId, newPhotoKey);
+  } finally {
+    if (newPhotoKey && !(await recipes.isPhotoInUse(newPhotoKey))) await deletePhoto(newPhotoKey);
+  }
+}
+
 async function persist(
   recipeId: number | null,
   input: RecipeInput,
   fd: FormData,
   userId: number,
+  newPhotoKey: string | null,
 ): Promise<{ targetId: number } | SaveState> {
   // Doppelklick / doppelt gesendet: dieses Formular hat schon ein Rezept angelegt -> dorthin
   if (recipeId === null) {
@@ -62,15 +76,6 @@ async function persist(
   const previous = recipeId === null ? null : await recipes.getPhotoKey(recipeId);
   if (previous && !previous.exists) return { message: "Dieses Rezept gibt es nicht mehr." };
 
-  // Foto zuerst nach R2, damit das Rezept nie auf ein fehlendes Foto zeigt
-  const photo = fd.get("photo");
-  let newPhotoKey: string | null = null;
-  if (photo instanceof File && photo.size > 0) {
-    const stored = await storePhoto(photo);
-    if (!stored.ok) return { message: "Das Foto hat nicht geklappt.", fieldErrors: { photo: stored.error } };
-    newPhotoKey = stored.key;
-  }
-
   try {
     if (recipeId === null) {
       return { targetId: await recipes.createRecipe(input, userId, newPhotoKey) };
@@ -80,12 +85,9 @@ async function persist(
     if (photoChange !== undefined) await deletePhoto(previous?.photoKey); // altes Foto aufräumen
     return { targetId: recipeId };
   } catch (error) {
-    // Ist das Rezept trotz Fehler gespeichert (z. B. Antwort von D1 verloren)? Dann Foto behalten.
-    const savedId = recipeId ?? (await recipes.findRecipeIdByClientId(input.clientId));
-    const saved = savedId === null ? null : await recipes.getPhotoKey(savedId);
-    if (newPhotoKey && saved?.photoKey !== newPhotoKey) await deletePhoto(newPhotoKey);
     // Zwei gleichzeitige Klicks: der zweite scheitert an client_id UNIQUE -> zum ersten Rezept
-    if (recipeId === null && savedId !== null) return { targetId: savedId };
+    const savedId = recipeId === null ? await recipes.findRecipeIdByClientId(input.clientId) : null;
+    if (savedId !== null) return { targetId: savedId };
     throw error;
   }
 }

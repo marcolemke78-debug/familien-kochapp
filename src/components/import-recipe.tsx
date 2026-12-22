@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera, FileText, Sparkles, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecipeForm } from "@/components/recipe-form";
-import { importRecipe } from "@/app/rezepte/import/actions";
-import type { ImportDraft } from "@/lib/import"; // nur der Typ: import.ts selbst ist Server-Code
+import type { ImportDraft, ImportResult } from "@/lib/import"; // nur der Typ: import.ts selbst ist Server-Code
 import { checkOriginal, MAX_ORIGINAL_BYTES, resizeImage } from "@/lib/resize-image";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +89,8 @@ export function ImportRecipe() {
     try {
       const fd = new FormData();
       picked.forEach((p) => fd.append("file", p.file));
-      const result = await importRecipe(fd);
+      const response = await fetch("/rezepte/import/lesen", { method: "POST", body: fd });
+      const result: ImportResult = await response.json(); // keine JSON-Antwort (z. B. Login abgelaufen) -> catch
       if (result.ok) {
         setDraft({ clientId: crypto.randomUUID(), values: result.draft });
         window.scrollTo({ top: 0 });

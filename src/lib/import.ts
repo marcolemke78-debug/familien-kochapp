@@ -121,7 +121,9 @@ function httpUrl(value: string | null): string {
   }
 }
 
-export function toDraft(output: ImportOutput): { ok: true; draft: ImportDraft } | { ok: false; error: string } {
+export type ImportResult = { ok: true; draft: ImportDraft } | { ok: false; error: string };
+
+export function toDraft(output: ImportOutput): ImportResult {
   const title = output.title.trim().slice(0, 120);
   const ingredients = cleanList(output.ingredients, 80, 200);
   const steps = cleanList(output.steps, 50, 2000);

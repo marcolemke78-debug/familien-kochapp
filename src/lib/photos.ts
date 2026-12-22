@@ -28,7 +28,7 @@ async function bucket() {
   return env.PHOTOS;
 }
 
-export async function storePhoto(file: File): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
+export async function storePhoto(file: Blob): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
   if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "Das Foto ist zu groß (höchstens 5 MB nach dem Verkleinern)." };
   const data = new Uint8Array(await file.arrayBuffer());
   const kind = detectImageType(data.subarray(0, 16));
