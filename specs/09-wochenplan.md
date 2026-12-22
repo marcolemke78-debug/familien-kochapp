@@ -1,6 +1,6 @@
 # 09 — Wochenplan
 
-**Status:** 🚧 Gebaut, wartet auf iPhone- und Bring-Test (06.12.2026). Zuvor zurückgestellt (06.11.2026), am 06.12. von Marco freigegeben.
+**Status:** ✅ Fertig (22.12.2026). Zuvor zurückgestellt (06.11.2026), am 06.12. von Marco freigegeben.
 
 ## Ziel
 
@@ -27,7 +27,7 @@ Als Familienmitglied möchte ich Rezepte auf Wochentage und Mahlzeiten legen und
 - [x] Wochenansicht (Handy: Liste je Tag, iPad/Mac: Raster), `/wochenplan`, Kalender im Header
 - [x] Rezept einplanen aus der Rezeptseite („Einplanen“ unter „Zu Bring“)
 - [x] „Woche zu Bring“ fasst Zutaten zusammen (lokal per curl geprüft, Bring selbst nur live)
-- [ ] iPhone-Test (Handy-Layout, Einplanen-Sheet) und echter Bring-Import einer vollen Woche
+- [x] iPhone-Test (Handy-Layout, Einplanen-Sheet) und echter Bring-Import (Marco, 22.12.2026)
 
 ## Tasks
 
@@ -47,4 +47,4 @@ Als Familienmitglied möchte ich Rezepte auf Wochentage und Mahlzeiten legen und
 - **Weg:** ADR-006. Ein Platz pro Tag + Mahlzeit (Upsert), gelöschte Rezepte bleiben als „Rezept entfernt“ (`ON DELETE SET NULL` + gemerkter Titel). „Woche zu Bring“ als Sammel-Rezept „Einkauf TT.MM.–TT.MM.“ unter `/bring/<token>`, Mengen vorgerechnet, Bring rechnet nicht um.
 - **Zusammenzählen:** gleiche Zutat (Name wie `ingredientKey`) + gleiche Einheit. Verschiedene Einheiten bleiben eigene Zeilen. Zutat ohne Menge nur einmal, und gar nicht, wenn es sie mit Menge gibt.
 - **Geprüft lokal:** Rechnung (2 Einträge, 4 + 2 Portionen), Löschfall, Upsert, Screenshots 768/1280. Bei 375 px (iframe) passte der Header mit drittem Knopf nicht → Schriftzug unter 400 px ausgeblendet. Wochenplan und Einplanen-Sheet bei 375 px nicht gesehen (Headless lädt sie im iframe nicht fertig) → iPhone-Test bei Marco. Zutaten der Woche werden gebündelt geladen (feste Zahl an D1-Abfragen).
-- **Offen:** Ob Bring sehr lange Listen annimmt, ist nicht belegt → mit einer vollen Woche live testen.
+- **Live-Test:** Von Marco am 22.12.2026 bestanden. Wie lang die Liste dabei war, ist nicht festgehalten.
