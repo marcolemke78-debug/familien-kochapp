@@ -103,4 +103,18 @@ Format pro Eintrag: Kontext / Entscheidung / Warum / Alternativen.
 
 ---
 
+## ADR-007 — Zutaten am Arbeitsschritt
+
+**Datum:** 22.12.2026
+
+**Kontext:** Spec 13. Die Rezepte speichern Zutaten und Schritte getrennt, ohne Verbindung. Ein Wortabgleich fand 438 von 509 Zutaten.
+
+**Entscheidung:** Claude (Effort `low`) liefert je Schritt die Nummern der Zutaten und den Anteil an der Gesamtmenge, nie fertige Mengen. Gerechnet wird in der App, darum funktioniert der Portionen-Regler ohne neue KI-Anfrage. Gespeichert als JSON je Rezept und Version mit SHA-256 über Zutaten und Schritte. Passt die Prüfsumme nicht, gilt die Zuordnung als fehlend, und die Rezeptseite holt sie im Hintergrund neu (`POST /rezepte/[id]/zuordnen`). Speichern bleibt dadurch unverändert schnell. Route statt Server Action, weil Server Actions nacheinander laufen und andere Knöpfe blockieren würden. Gemessen: rund 1,2 Cent je Version.
+
+**Alternativen:** Wortabgleich (kostenlos, aber lückenhaft); Zuordnung beim Speichern (macht Speichern langsam und fehleranfällig); Verknüpfung über Zeilen-IDs (die ändern sich bei jedem Bearbeiten).
+
+**Datenschutz:** An Claude gehen nur Titel, Original-Zutaten und Schritte. Allergie-Warnzeichen am Schritt setzt die App selbst.
+
+---
+
 <!-- Weitere ADRs hier einfügen -->

@@ -1,6 +1,6 @@
 # 13 — Zutaten am Arbeitsschritt
 
-**Status:** 🚧 In Arbeit
+**Status:** 🚧 Live (22.12.2026), iPhone-Blick durch Marco offen
 
 ## Ziel
 
@@ -41,12 +41,12 @@ Als kochende Person möchte ich über jedem Arbeitsschritt klein sehen, welche Z
 
 ## Akzeptanzkriterien
 
-- [ ] Migration `0012_step_ingredients.sql` (nur `CREATE TABLE`), lokal und live, Backup vorher
-- [ ] Zutaten mit Menge über jedem Schritt in allen vier Versionen
-- [ ] Portionen-Regler ändert Zutaten am Schritt und Mengen im Text
-- [ ] Logik per TDD, nur erfundene Begriffe
-- [ ] Alle vorhandenen Live-Rezepte zugeordnet
-- [ ] 375 px ohne Überlauf
+- [x] Migration `0012_step_ingredients.sql` (nur `CREATE TABLE`), lokal und live, Backup vorher
+- [x] Zutaten mit Menge über jedem Schritt in allen vier Versionen
+- [x] Portionen-Regler ändert Zutaten am Schritt und Mengen im Text
+- [x] Logik per TDD, nur erfundene Begriffe
+- [x] Alle vorhandenen Live-Rezepte zugeordnet
+- [x] 375 px ohne Überlauf
 
 ## Validation
 
@@ -57,3 +57,7 @@ Als kochende Person möchte ich über jedem Arbeitsschritt klein sehen, welche Z
 - `rules/design-system.md`, `rules/code-conventions.md`, `superpowers:test-driven-development`
 
 ## Debrief
+
+- **Live:** Backup vor der Migration, 47 Rezepte in 50 Versionen zugeordnet, 62 Cent, 28 Sekunden mit 6 parallelen Anfragen. 1 von 544 Zutaten ohne Schritt (ohne Mengenangabe).
+- **Geprüft:** 375/768/1280 px ohne Überlauf (headless), Portionen-Regler lokal und live, alle Live-Seiten ohne fehlende Zuordnung. Eine Zuordnung von Hand korrigiert (Aufteilung stand im Text, die KI hatte „gesamt“ gewählt).
+- **Grenzen:** Einzahl/Mehrzahl wird nicht angepasst („2 Plimmzwiebel“), wie in der Zutatenliste. Ausgeschriebene Zahlen bleiben stehen („zwei Gläser“).

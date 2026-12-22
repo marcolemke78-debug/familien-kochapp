@@ -64,3 +64,9 @@ Format pro Eintrag:
 - Neuer Abbruchgrund `schema_enforcement_failed` in allen 7 KI-Aufrufen abgefangen.
 - Das neue SDK schickt erlaubte Werte (z. B. TM6-Stufen) als echte Schema-Regel statt nur als Beschreibung.
 - Jede KI-Funktion einmal echt getestet, Kosten in ADR-003.
+
+## 2026-12-22 — Spec 13: Zutaten am Arbeitsschritt
+
+- Über jedem Schritt stehen die Zutaten mit Menge (Original, TM6, Heißluft, Kombi), geteilte Mengen mit Anteil. Der Portionen-Regler rechnet auch die Zubereitung um, Zeiten und Temperaturen bleiben.
+- Claude ordnet einmal je Rezept und Version zu (Tabelle `step_ingredients`, Migration 0012). Eine Prüfsumme über Zutaten und Schritte blendet veraltete Zuordnungen aus.
+- Alle 47 Live-Rezepte (50 Versionen) zugeordnet, Kosten 62 Cent.
